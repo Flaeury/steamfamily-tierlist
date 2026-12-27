@@ -9,7 +9,10 @@ if (process.env.VERCEL_ENV !== "production") {
 }
 
 const raw = process.env.POSTGRES_URL_NON_POOLING ?? process.env.POSTGRES_URL;
-if (!raw) throw new Error("Migração: falta POSTGRES_URL_NON_POOLING");
+if (!raw) {
+  console.warn("Migração: este projeto não tem POSTGRES_URL_NON_POOLING. Banco não atualizado por aqui.");
+  process.exit(0);
+}
 
 // Confere se a conexão é do mesmo projeto Supabase que o site usa.
 const ref = new URL(process.env.SUPABASE_URL).hostname.split(".")[0];
