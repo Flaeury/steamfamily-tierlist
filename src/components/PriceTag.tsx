@@ -8,7 +8,7 @@ export default function PriceTag({ game }: { game: Game }) {
     return <span className="price"><span className="val">{text}</span></span>;
   }
   return (
-    <span className="price">
+    <span className="price" title="Preço na Steam Brasil">
       {p.pct > 0 && <span className="pct">-{p.pct}%</span>}
       <span className="val">
         {p.pct > 0 && <s>{brl(p.original)}</s>}

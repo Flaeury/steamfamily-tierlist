@@ -32,7 +32,7 @@ export default function SteamLink({ admin }: { admin?: boolean }) {
   return (
     <form className="composer" onSubmit={submit}>
       {closed && <Alert severity="warning">{closed} foi salva, mas os jogos estão privados. Na Steam: Editar perfil, Privacidade, e deixe “Detalhes dos jogos” como Público.</Alert>}
-      <TextField label="Link do perfil na Steam" placeholder="steamcommunity.com/id/seunome" value={profile} onChange={(e) => setProfile(e.target.value)} slotProps={{ htmlInput: { maxLength: 200, autoCapitalize: "none", autoCorrect: "off", spellCheck: false } }} required />
+      <TextField label="Link do perfil na Steam" placeholder="https://steamcommunity.com/profiles/7656…" helperText="Copie o endereço inteiro do perfil, não o nome." value={profile} onChange={(e) => setProfile(e.target.value)} slotProps={{ htmlInput: { maxLength: 200, autoCapitalize: "none", autoCorrect: "off", spellCheck: false } }} required />
       <Button type="submit" variant="contained" loading={busy}>{admin ? "Adicionar conta" : "Ligar minha conta"}</Button>
     </form>
   );

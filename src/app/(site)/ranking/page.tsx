@@ -4,7 +4,8 @@ import Art from "@/components/Art";
 import Face from "@/components/Face";
 import PriceTag from "@/components/PriceTag";
 import VoteButton from "@/components/VoteButton";
-import { voteLabel } from "@/lib/catalog";
+import VoteIcon from "@/components/VoteIcon";
+import { VOTES, voteLabel } from "@/lib/catalog";
 import { family, ranking, type Tier } from "@/lib/family";
 import { money, plural } from "@/lib/format";
 import { ggDeals } from "@/lib/prices";
@@ -27,7 +28,8 @@ export default async function Ranking() {
     <>
       <div className="page-head">
         <h1>Ranking da família</h1>
-        <p className="muted">Talvez vale 1, Quero vale 2 e Quero muito vale 3. A letra mostra o quanto o jogo chegou perto de todo mundo querer muito.</p>
+        <div className="legend">{[...VOTES].reverse().map((v) => <span key={v.weight}><VoteIcon weight={v.weight} />{v.label} {v.hint}</span>)}</div>
+        <p className="muted">A letra mostra o quanto o jogo chegou perto de todo mundo querer muito.</p>
       </div>
       <div className="tiers">
         {TIERS.map((t) => {

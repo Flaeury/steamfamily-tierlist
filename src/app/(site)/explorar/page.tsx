@@ -32,7 +32,7 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
   const genreTab = tab === "voce" || tab === "lancamentos" ? "alta" : tab;
   return (
     <>
-      <div className="page-head"><h1>Explorar</h1></div>
+      <div className="page-head"><h1>Explorar</h1><p className="muted small">Os preços dos cartões são da Steam Brasil. Para comparar com outras lojas, abra o jogo.</p></div>
       <nav className="tabs" aria-label="Vitrines">
         {TABS.map((t) => (
           <Link key={t.key} href={href(t.key, t.key === "voce" || t.key === "lancamentos" ? "" : genre)} aria-current={t.key === tab ? "page" : undefined}>{t.label}</Link>

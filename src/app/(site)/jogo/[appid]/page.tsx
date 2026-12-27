@@ -12,6 +12,7 @@ import ReviewForm from "@/components/ReviewForm";
 import Shots from "@/components/Shots";
 import Thread from "@/components/Thread";
 import VoteButton from "@/components/VoteButton";
+import VoteIcon from "@/components/VoteIcon";
 import { voteLabel } from "@/lib/catalog";
 import { canShow, cardsFor, family, toCard } from "@/lib/family";
 import { postsOf, reviewsOf } from "@/lib/forum";
@@ -123,7 +124,7 @@ export default async function GamePage({ params }: Props) {
             {owned ? <VoteButton appid={appid} name={game.name} myVote={card.myVote} owned /> : <VoteButton appid={appid} name={game.name} myVote={card.myVote} owned={false} layout="segmented" />}
             {!owned && voters.length > 0 && (
               <div className="voters">
-                {voters.map((v) => <div key={v.user_id}><Face person={f.members.get(v.user_id) ?? null} /><span>{f.members.get(v.user_id)?.username}</span><span>{voteLabel(v.weight)}</span></div>)}
+                {voters.map((v) => <div key={v.user_id}><Face person={f.members.get(v.user_id) ?? null} /><span>{f.members.get(v.user_id)?.username}</span><span className="voter-w"><VoteIcon weight={v.weight} />{voteLabel(v.weight)}</span></div>)}
               </div>
             )}
             {steamOwners ? <p className="small muted">Na conta Steam de {steamOwners.join(", ")}</p> : (
@@ -138,6 +139,7 @@ export default async function GamePage({ params }: Props) {
           </div>
           <div className="panel stack">
             <h2>Preços</h2>
+            <p className="small muted" style={{ marginBottom: -6 }}>Na Steam Brasil</p>
             <div className="hero-row" style={{ justifyContent: "space-between" }}>
               <PriceTag game={game} />
               <Button component="a" href={`https://store.steampowered.com/app/${appid}`} target="_blank" rel="noopener noreferrer">Ver na Steam</Button>

@@ -17,15 +17,15 @@ async function steam<T>(path: string, params: Record<string, string>): Promise<T
   return res.json() as Promise<T>;
 }
 
-/** Aceita o link do perfil (com número ou nome personalizado) ou o SteamID64. */
+/** Aceita o link do perfil (com número ou nome personalizado), só o número ou só o nome personalizado. */
 export async function resolveSteamId(input: unknown): Promise<string> {
   const text = typeof input === "string" ? input.trim().slice(0, 200) : "";
   const direct = text.match(/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/profiles\/(7656\d{13})(?:[/?#]|$)/i)?.[1] ?? text.match(/^7656\d{13}$/)?.[0];
   if (direct) return direct;
-  const vanity = text.match(/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/id\/([\w-]{2,64})(?:[/?#]|$)/i)?.[1];
-  if (!vanity) throw new ApiError(400, "Cole o link do perfil da Steam, como steamcommunity.com/id/seunome");
+  const vanity = text.match(/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/id\/([\w-]{2,64})(?:[/?#]|$)/i)?.[1] ?? text.match(/^[\w-]{2,64}$/)?.[0];
+  if (!vanity) throw new ApiError(400, "Não entendi esse link. Copie o endereço do seu perfil na Steam, ele começa com steamcommunity.com");
   const { response } = await steam<{ response: { success: number; steamid?: string } }>("ISteamUser/ResolveVanityURL/v1/", { vanityurl: vanity });
-  if (response.success !== 1 || !response.steamid) throw new ApiError(404, "Não achei esse perfil na Steam. Confira o link.");
+  if (response.success !== 1 || !response.steamid) throw new ApiError(404, "Não achei esse perfil. O nome que aparece na Steam não serve: abra seu perfil no navegador e copie o endereço inteiro.");
   return response.steamid;
 }
 

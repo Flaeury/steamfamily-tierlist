@@ -6,13 +6,11 @@ import CheckIcon from "@mui/icons-material/CheckRounded";
 import { VOTES, voteLabel } from "@/lib/catalog";
 import { send } from "./api";
 import { useToast } from "./Toast";
+import VoteIcon from "./VoteIcon";
 
 type Value = 0 | 1 | 2 | 3;
 interface Props { appid: number; name: string; myVote: Value; owned: boolean; layout?: "menu" | "segmented" }
 
-const Bars = ({ n }: { n: number }) => (
-  <span className="bars" aria-hidden>{[1, 2, 3].map((i) => <i key={i} data-on={i <= n} />)}</span>
-);
 
 export default function VoteButton({ appid, name, myVote, owned, layout = "menu" }: Props) {
   const [vote, setVote] = useState<Value>(myVote);
@@ -47,9 +45,9 @@ export default function VoteButton({ appid, name, myVote, owned, layout = "menu"
     return (
       <div className="seg" role="group" aria-label={`Seu voto em ${name}`}>
         {[...VOTES].reverse().map((v) => (
-          <button key={v.weight} type="button" className="vote" data-on={vote === v.weight} aria-pressed={vote === v.weight} disabled={busy}
+          <button key={v.weight} type="button" className="vote" data-w={v.weight} data-on={vote === v.weight} aria-pressed={vote === v.weight} disabled={busy}
             onClick={() => choose(vote === v.weight ? 0 : v.weight)}>
-            <Bars n={v.weight} /> {v.label}
+            <VoteIcon weight={v.weight} /> {v.label}
           </button>
         ))}
       </div>
@@ -58,14 +56,14 @@ export default function VoteButton({ appid, name, myVote, owned, layout = "menu"
 
   return (
     <>
-      <button type="button" className="vote" data-on={vote > 0} disabled={busy} aria-haspopup="menu" aria-label={vote ? `Seu voto em ${name}: ${voteLabel(vote)}. Mudar` : `Votar em ${name}`}
+      <button type="button" className="vote" data-w={vote} data-on={vote > 0} disabled={busy} aria-haspopup="menu" aria-label={vote ? `Seu voto em ${name}: ${voteLabel(vote)}. Mudar` : `Votar em ${name}`}
         onClick={(e) => setAnchor(e.currentTarget)}>
-        <Bars n={vote} /> {vote ? voteLabel(vote) : "Votar"}
+        <VoteIcon weight={vote} /> {vote ? voteLabel(vote) : "Votar"}
       </button>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
         {VOTES.map((v) => (
           <MenuItem key={v.weight} selected={vote === v.weight} onClick={() => choose(v.weight)} sx={{ gap: 1.5, minHeight: 46 }}>
-            <Bars n={v.weight} /><ListItemText primary={v.label} secondary={v.hint} />
+            <VoteIcon weight={v.weight} /><ListItemText primary={v.label} secondary={v.hint} />
           </MenuItem>
         ))}
         {vote > 0 && <MenuItem onClick={() => choose(0)} sx={{ minHeight: 46 }}>Retirar voto</MenuItem>}
