@@ -12,9 +12,9 @@ alter table public.users add column if not exists session_version integer not nu
 -- Força do voto: 1 = talvez, 2 = quero, 3 = quero muito.
 -- As curtidas que já existem viram "quero".
 alter table public.likes add column if not exists weight smallint not null default 2;
-do $$ begin
-  alter table public.likes add constraint likes_weight_check check (weight between 1 and 3);
-exception when duplicate_object then null; end $$;
+-- -1 = não quero.
+alter table public.likes drop constraint if exists likes_weight_check;
+alter table public.likes add constraint likes_weight_check check (weight in (-1, 1, 2, 3));
 
 -- Um voto por pessoa em cada jogo (remove só repetições idênticas, se houver).
 delete from public.likes a using public.likes b

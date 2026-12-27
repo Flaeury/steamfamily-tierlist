@@ -26,7 +26,7 @@ export default async function Library() {
     .filter((id) => !f.blocked.has(id) && !extras.has(id))
     .map((appid) => {
       const info = checked?.get(appid)?.game;
-      return { appid, name: info?.name ?? names.get(appid) ?? f.games.get(appid)?.name ?? `Jogo ${appid}`, cover: info?.library ?? null, owners: f.steamOwners.get(appid)?.join(", ") ?? "" };
+      return { appid, name: info?.name ?? names.get(appid) ?? f.games.get(appid)?.name ?? `Jogo ${appid}`, cover: info?.library ?? null, owners: f.steamOwners.get(appid)?.join(", ") ?? "", group: !f.steamOwners.has(appid) ? "manual" : !info ? "sumiu" : info.shareable ? "familia" : "dono" };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const linked = f.libraries.some((l) => l.user_id === user.id);

@@ -10,7 +10,7 @@ export async function PUT(req: Request) {
     const body = await readJson(req);
     const appid = asAppid(body.appid);
     const weight = body.weight;
-    if (weight !== 0 && weight !== 1 && weight !== 2 && weight !== 3) throw new ApiError(400, "Voto inválido");
+    if (weight !== -1 && weight !== 0 && weight !== 1 && weight !== 2 && weight !== 3) throw new ApiError(400, "Voto inválido");
     await limit("vote", user.id, 60, 60);
 
     if (weight === 0) {

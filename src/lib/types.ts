@@ -22,9 +22,12 @@ export interface Game {
   developers: string[];
   publishers: string[];
   screenshots: string[];
+  /** A Steam permite usar este jogo pelo compartilhamento familiar. */
+  shareable: boolean;
 }
 
-export type Weight = 1 | 2 | 3;
+/** Força do voto. -1 é "não quero". */
+export type Weight = -1 | 1 | 2 | 3;
 
 export interface Person {
   id: string;
@@ -35,6 +38,7 @@ export interface Person {
 /** O que a família já fez com um jogo, do ponto de vista de quem está vendo. */
 export interface FamilyInfo {
   myVote: 0 | Weight;
+  /** Quantas pessoas querem (quem não quer fica de fora). */
   votes: number;
   owned: boolean;
 }

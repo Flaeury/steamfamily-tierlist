@@ -7,6 +7,7 @@ const API = process.env.STEAM_API_BASE ?? "https://api.steampowered.com";
 const STORE = process.env.STEAM_STORE_BASE ?? "https://store.steampowered.com";
 const ASSETS = "https://shared.akamai.steamstatic.com/store_item_assets/";
 
+const FAMILY_SHARING = 62; // categoria "Compartilhamento em família"
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const CONTEXT = { language: "brazilian", country_code: "BR" };
@@ -38,6 +39,7 @@ interface StoreItem {
   type?: number;
   is_free?: boolean;
   is_coming_soon?: boolean;
+  categories?: { feature_categoryids?: number[] };
   content_descriptorids?: number[];
   tags?: { tagid: number; weight: number }[];
   assets?: Record<string, string | number | undefined>;
@@ -104,6 +106,7 @@ function toGame(item: StoreItem): Game {
     description: item.basic_info?.short_description ?? "",
     developers: item.basic_info?.developers?.map((d) => d.name) ?? [],
     publishers: item.basic_info?.publishers?.map((p) => p.name) ?? [],
+    shareable: item.categories?.feature_categoryids?.includes(FAMILY_SHARING) ?? false,
     screenshots: (item.screenshots?.all_ages_screenshots ?? [])
       .sort((a, b) => a.ordinal - b.ordinal)
       .slice(0, 8)

@@ -94,7 +94,7 @@ async function Talks({ appid, me }: { appid: number; me: { id: string; is_admin:
 
 const bare = (appid: number, name: string): Game => ({
   appid, name, header: null, library: null, hero: null, price: null, isFree: false, comingSoon: false, releaseAt: null,
-  review: null, tags: [], description: "", developers: [], publishers: [], screenshots: [],
+  review: null, tags: [], description: "", developers: [], publishers: [], screenshots: [], shareable: false,
 });
 
 export default async function GamePage({ params }: Props) {
@@ -127,7 +127,7 @@ export default async function GamePage({ params }: Props) {
                 {voters.map((v) => <div key={v.user_id}><Face person={f.members.get(v.user_id) ?? null} /><span>{f.members.get(v.user_id)?.username}</span><span className="voter-w"><VoteIcon weight={v.weight} />{voteLabel(v.weight)}</span></div>)}
               </div>
             )}
-            {steamOwners ? <p className="small muted">Na conta Steam de {steamOwners.join(", ")}</p> : (
+            {steamOwners ? <p className="small muted">Na conta Steam de {steamOwners.join(", ")}{item && !game.shareable && ". Este jogo não entra no compartilhamento familiar: só joga quem comprou."}</p> : (
             <ConfirmButton
               fullWidth variant="outlined" color={owned ? "error" : "primary"} label={owned ? "Tirar da biblioteca" : "A família já tem"}
               url="/api/library" method="PUT" body={{ appid, owned: !owned }} done={owned ? "Tirado da biblioteca" : "Agora está na biblioteca da família"}

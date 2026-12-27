@@ -32,7 +32,7 @@ async function Top({ userId }: { userId: string }) {
           <p className="kicker">O mais pedido da família</p>
           <h1><Link href={`/jogo/${first.game.appid}`}>{first.game.name}</Link></h1>
           <div className="hero-row">
-            <span className="faces">{first.voters.slice(0, 6).map((v) => <Face key={v.id} person={v} />)}</span>
+            <span className="faces">{first.voters.filter((v) => v.weight > 0).slice(0, 6).map((v) => <Face key={v.id} person={v} />)}</span>
             <span>{plural(first.votes, "pessoa quer", "pessoas querem")}</span>
           </div>
           <div className="hero-row">

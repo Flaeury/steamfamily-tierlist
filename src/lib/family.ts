@@ -69,7 +69,7 @@ export function toCard(f: Family, userId: string, game: Game, reason?: string): 
   return {
     game,
     reason,
-    votes: votes.length,
+    votes: votes.filter((v) => v.weight > 0).length,
     myVote: votes.find((v) => v.user_id === userId)?.weight ?? 0,
     owned: f.owned.has(game.appid),
   };
@@ -92,10 +92,10 @@ export interface RankedGame extends CardData {
 
 const tierOf = (share: number): Tier => (share >= 0.75 ? "S" : share >= 0.5 ? "A" : share >= 0.25 ? "B" : "C");
 
-/** Soma a força dos votos. A letra vem de quanto isso é do máximo possível (todo mundo "quero muito"). */
+/** Soma a força dos votos; "não quero" tira 1. Só entra jogo que alguém quer. A letra vem de quanto isso é do máximo possível (todo mundo "quero muito"). */
 export const ranking = cache(async (userId: string): Promise<RankedGame[]> => {
   const f = await family();
-  const voted = [...new Set(f.votes.map((v) => v.appid))].filter((id) => !f.owned.has(id) && !f.blocked.has(id));
+  const voted = [...new Set(f.votes.filter((v) => v.weight > 0).map((v) => v.appid))].filter((id) => !f.owned.has(id) && !f.blocked.has(id));
   const checked = await getChecked(voted);
   const max = Math.max(1, f.members.size * 3);
   return [...checked.values()]
@@ -106,7 +106,7 @@ export const ranking = cache(async (userId: string): Promise<RankedGame[]> => {
         .map((v) => ({ ...f.members.get(v.user_id)!, weight: v.weight }))
         .sort((a, b) => b.weight - a.weight || a.username.localeCompare(b.username, "pt-BR"));
       const score = voters.reduce((sum, v) => sum + v.weight, 0);
-      return { ...toCard(f, userId, c.game), score, voters, tier: tierOf(score / max), position: 0 };
+      return { ...toCard(f, userId, c.game), score, voters, tier: tierOf(Math.max(0, score) / max), position: 0 };
     })
     .sort((a, b) => b.score - a.score || b.votes - a.votes || a.game.name.localeCompare(b.game.name, "pt-BR"))
     .map((g, i) => ({ ...g, position: i + 1 }));
@@ -122,7 +122,7 @@ export async function recommendations(userId: string, count = 36): Promise<{ car
     await db().from("reviews").select("appid, rating").eq("user_id", userId).eq("recommend", true).order("updated_at", { ascending: false }).limit(8),
   ) as { appid: number; rating: number }[];
   const seeds = new Map<number, number>();
-  for (const v of f.votes) if (v.user_id === userId) seeds.set(v.appid, v.weight);
+  for (const v of f.votes) if (v.user_id === userId && v.weight > 0) seeds.set(v.appid, v.weight);
   for (const r of liked) seeds.set(r.appid, Math.max(seeds.get(r.appid) ?? 0, r.rating * 0.6));
   // Os mais jogados da pessoa na Steam também dizem do que ela gosta.
   const played = f.libraries.find((l) => l.user_id === userId)?.top_played ?? [];

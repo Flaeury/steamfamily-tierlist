@@ -32,6 +32,7 @@ export const VOTES = [
   { weight: 3, label: "Quero muito", hint: "vale 3" },
   { weight: 2, label: "Quero", hint: "vale 2" },
   { weight: 1, label: "Talvez", hint: "vale 1" },
+  { weight: -1, label: "Não quero", hint: "tira 1" },
 ] as const;
 
 export const voteLabel = (w: number) => VOTES.find((v) => v.weight === w)?.label ?? "";

@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { ListItemText, Menu, MenuItem } from "@mui/material";
 import CheckIcon from "@mui/icons-material/CheckRounded";
 import { VOTES, voteLabel } from "@/lib/catalog";
+import type { Weight } from "@/lib/types";
 import { send } from "./api";
 import { useToast } from "./Toast";
 import VoteIcon from "./VoteIcon";
 
-type Value = 0 | 1 | 2 | 3;
+type Value = 0 | Weight;
 interface Props { appid: number; name: string; myVote: Value; owned: boolean; layout?: "menu" | "segmented" }
 
 
@@ -56,7 +57,7 @@ export default function VoteButton({ appid, name, myVote, owned, layout = "menu"
 
   return (
     <>
-      <button type="button" className="vote" data-w={vote} data-on={vote > 0} disabled={busy} aria-haspopup="menu" aria-label={vote ? `Seu voto em ${name}: ${voteLabel(vote)}. Mudar` : `Votar em ${name}`}
+      <button type="button" className="vote" data-w={vote} data-on={vote !== 0} disabled={busy} aria-haspopup="menu" aria-label={vote ? `Seu voto em ${name}: ${voteLabel(vote)}. Mudar` : `Votar em ${name}`}
         onClick={(e) => setAnchor(e.currentTarget)}>
         <VoteIcon weight={vote} /> {vote ? voteLabel(vote) : "Votar"}
       </button>
@@ -66,7 +67,7 @@ export default function VoteButton({ appid, name, myVote, owned, layout = "menu"
             <VoteIcon weight={v.weight} /><ListItemText primary={v.label} secondary={v.hint} />
           </MenuItem>
         ))}
-        {vote > 0 && <MenuItem onClick={() => choose(0)} sx={{ minHeight: 46 }}>Retirar voto</MenuItem>}
+        {vote !== 0 && <MenuItem onClick={() => choose(0)} sx={{ minHeight: 46 }}>Retirar voto</MenuItem>}
       </Menu>
     </>
   );
