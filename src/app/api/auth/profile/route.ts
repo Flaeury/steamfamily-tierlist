@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth";
-import { supabaseAdmin } from "@/lib/supabase";
+import { db, must } from "@/lib/db";
+import { ApiError, asUsername, fail, likeExact, limit, readJson, requireUser } from "@/lib/http";
 
 export async function PATCH(req: Request) {
-  const userId = await getSessionUserId();
-  if (!userId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-
-  const { username } = await req.json();
-  if (!username?.trim()) return NextResponse.json({ error: "Nome inválido" }, { status: 400 });
-
-  const { data: taken } = await supabaseAdmin
-    .from("users").select("id").eq("username", username).neq("id", userId).maybeSingle();
-
-  if (taken) return NextResponse.json({ error: "Esse nome já está em uso" }, { status: 409 });
-
-  await supabaseAdmin.from("users").update({ username }).eq("id", userId);
-  return NextResponse.json({ success: true });
+  try {
+    const user = await requireUser();
+    const username = asUsername((await readJson(req)).username);
+    await limit("profile", user.id, 10, 3600);
+    const taken = must(await db().from("users").select("id").ilike("username", likeExact(username)).neq("id", user.id).limit(1));
+    if (taken?.length) throw new ApiError(409, "Esse nome já está em uso");
+    const res = await db().from("users").update({ username }).eq("id", user.id);
+    if (res.error?.code === "23505") throw new ApiError(409, "Esse nome já está em uso");
+    must(res);
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    return fail(err);
+  }
 }

@@ -1,24 +1,32 @@
 import { NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/auth";
-import { supabaseAdmin } from "@/lib/supabase";
+import { db, must } from "@/lib/db";
+import { ApiError, asAppid, fail, readJson, requireAdmin } from "@/lib/http";
+import { getChecked } from "@/lib/steam";
 
-async function requireAdmin() {
-  const userId = await getSessionUserId();
-  if (!userId) return null;
-  const { data } = await supabaseAdmin.from("users").select("is_admin").eq("id", userId).single();
-  return data?.is_admin ? userId : null;
-}
-
-export async function DELETE(req: Request) {
-  const adminId = await requireAdmin();
-  if (!adminId) return NextResponse.json({ error: "Sem permissão" }, { status: 403 });
-
-  const { appid, name } = await req.json();
-  if (!appid) return NextResponse.json({ error: "appid obrigatório" }, { status: 400 });
-
-  await supabaseAdmin.from("blocked_games").upsert({ appid, name: name ?? "", blocked_by: adminId });
-  await supabaseAdmin.from("likes").delete().eq("appid", appid);
-  await supabaseAdmin.from("games").delete().eq("appid", appid);
-
-  return NextResponse.json({ success: true });
+/** Bloquear esconde o jogo de todo mundo; liberar abre exceção no filtro automático. */
+export async function POST(req: Request) {
+  try {
+    const admin = await requireAdmin();
+    const body = await readJson(req);
+    const appid = asAppid(body.appid);
+    if (body.action === "restore") {
+      must(await db().from("blocked_games").delete().eq("appid", appid));
+      must(await db().from("allowed_games").delete().eq("appid", appid));
+      return NextResponse.json({ success: true });
+    }
+    if (body.action !== "block" && body.action !== "allow") throw new ApiError(400, "Ação inválida");
+    const item = (await getChecked([appid]).catch(() => null))?.get(appid);
+    if (body.action === "allow" && !item) throw new ApiError(404, "Não achei esse jogo na Steam");
+    const name = item?.game.name ?? "";
+    if (body.action === "block") {
+      must(await db().from("allowed_games").delete().eq("appid", appid));
+      must(await db().from("blocked_games").upsert({ appid, name, blocked_by: admin.id }, { onConflict: "appid" }));
+    } else {
+      must(await db().from("blocked_games").delete().eq("appid", appid));
+      must(await db().from("allowed_games").upsert({ appid, name, allowed_by: admin.id }, { onConflict: "appid" }));
+    }
+    return NextResponse.json({ success: true, name });
+  } catch (err) {
+    return fail(err);
+  }
 }

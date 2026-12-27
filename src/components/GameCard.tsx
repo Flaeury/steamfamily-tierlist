@@ -1,65 +1,43 @@
-"use client";
-import { useState } from "react";
-import { Card, CardContent, CardActions, Typography, IconButton, Chip, Box, Tooltip } from "@mui/material";
-import FavoriteIcon from "@mui/icons-material/Favorite";
-import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
-import SportsEsportsIcon from "@mui/icons-material/SportsEsports";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import Link from "next/link";
+import { plural } from "@/lib/format";
+import type { CardData } from "@/lib/types";
+import Art from "./Art";
+import PriceTag from "./PriceTag";
+import VoteButton from "./VoteButton";
 
-interface Props {
-  appid: number; name: string; liked: boolean; likeCount: number; purchased: boolean;
-  isAdmin?: boolean;
-  onLike: () => void; onBuy: () => void; onDelete?: () => void;
+export const reviewTone = (pct: number) => (pct >= 70 ? "good" : pct >= 40 ? "mid" : "bad");
+
+export default function GameCard({ data }: { data: CardData }) {
+  const { game } = data;
+  return (
+    <article className="card">
+      <Link href={`/jogo/${game.appid}`} prefetch={false} tabIndex={-1} aria-hidden><Art srcs={[game.header]} name={game.name} /></Link>
+      <div className="card-body">
+        <div>
+          <Link className="card-name" href={`/jogo/${game.appid}`} prefetch={false} title={game.name}>{game.name}</Link>
+          {data.reason && <p className="why" title={data.reason}>{data.reason}</p>}
+          <p className="score-line">
+            {game.review ? <span className={reviewTone(game.review.pct)}>{game.review.pct}% positivas</span> : "Sem avaliações"}
+            {data.votes > 0 && ` · ${plural(data.votes, "voto", "votos")}`}
+          </p>
+        </div>
+        <div className="card-foot">
+          <PriceTag game={game} />
+          <VoteButton appid={game.appid} name={game.name} myVote={data.myVote} owned={data.owned} />
+        </div>
+      </div>
+    </article>
+  );
 }
 
-export default function GameCard({ appid, name, liked, likeCount, purchased, isAdmin, onLike, onBuy, onDelete }: Props) {
-  const [imgError, setImgError] = useState(false);
-  const header = `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg`;
+export function CardGrid({ items }: { items: CardData[] }) {
+  return <div className="grid">{items.map((item) => <GameCard key={item.game.appid} data={item} />)}</div>;
+}
 
+export function GridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <Card sx={{ overflow: "hidden", position: "relative" }}>
-      <Box sx={{ width: "100%", aspectRatio: "460/215", position: "relative", bgcolor: "rgba(155,109,255,0.08)" }}>
-        {!imgError ? (
-          <Box
-            component="img" src={header} alt={name} onError={() => setImgError(true)}
-            sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-          />
-        ) : (
-          <Box sx={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <SportsEsportsIcon sx={{ fontSize: 40, color: "rgba(255,255,255,0.2)" }} />
-          </Box>
-        )}
-        {purchased && (
-          <Chip label="JÁ TEMOS" size="small" sx={{ position: "absolute", top: 8, right: 8, bgcolor: "#9b6dff", color: "#fff", fontWeight: 700 }} />
-        )}
-        {isAdmin && onDelete && (
-          <Tooltip title="Remover jogo pra sempre">
-            <IconButton
-              size="small" onClick={onDelete}
-              sx={{ position: "absolute", top: 8, left: 8, bgcolor: "rgba(0,0,0,0.5)", "&:hover": { bgcolor: "rgba(200,0,0,0.7)" } }}
-            >
-              <DeleteOutlineIcon fontSize="small" sx={{ color: "#fff" }} />
-            </IconButton>
-          </Tooltip>
-        )}
-      </Box>
-      <CardContent sx={{ pb: 1 }}>
-        <Typography noWrap title={name} sx={{ color: "#fff", fontWeight: 600 }}>{name}</Typography>
-        <Typography variant="caption" color="text.secondary">AppID {appid}</Typography>
-      </CardContent>
-      <CardActions sx={{ justifyContent: "space-between", px: 2, pb: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-          <IconButton onClick={onLike} size="small" sx={{ color: liked ? "#ff6ec7" : "#a3a8c2" }}>
-            {liked ? <FavoriteIcon /> : <FavoriteBorderIcon />}
-          </IconButton>
-          <Typography variant="body2">{likeCount}</Typography>
-        </Box>
-        <IconButton onClick={onBuy} size="small" sx={{ color: purchased ? "#66c0f4" : "#a3a8c2" }}>
-          {purchased ? <ShoppingCartIcon /> : <ShoppingCartOutlinedIcon />}
-        </IconButton>
-      </CardActions>
-    </Card>
+    <div className="grid" aria-busy="true" aria-label="Carregando jogos">
+      {Array.from({ length: count }, (_, i) => <div key={i} className="skeleton" style={{ height: 250 }} />)}
+    </div>
   );
 }

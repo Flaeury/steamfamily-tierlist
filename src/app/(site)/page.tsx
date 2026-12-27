@@ -1,0 +1,108 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import Art from "@/components/Art";
+import Face from "@/components/Face";
+import { CardGrid, GridSkeleton } from "@/components/GameCard";
+import PriceTag from "@/components/PriceTag";
+import Talk from "@/components/Talk";
+import VoteButton from "@/components/VoteButton";
+import { explore } from "@/lib/explore";
+import { family, ranking, recommendations } from "@/lib/family";
+import { recentPosts } from "@/lib/forum";
+import { plural } from "@/lib/format";
+import { requirePageUser } from "@/lib/session";
+
+async function Top({ userId }: { userId: string }) {
+  const games = await ranking(userId);
+  if (!games.length) {
+    return (
+      <div className="empty">
+        <h1>Qual vai ser o próximo jogo da família?</h1>
+        <p>Ninguém votou ainda. Ache um jogo, diga o quanto você quer, e o ranking se monta sozinho com os votos de todo mundo.</p>
+        <Link href="/explorar" className="vote" data-on="true">Explorar jogos</Link>
+      </div>
+    );
+  }
+  const [first, ...rest] = games;
+  return (
+    <div className="hero">
+      <div className="hero-main">
+        <Art srcs={[first.game.hero, first.game.header]} name={first.game.name} eager />
+        <div className="hero-info">
+          <p className="kicker">O mais pedido da família</p>
+          <h1><Link href={`/jogo/${first.game.appid}`}>{first.game.name}</Link></h1>
+          <div className="hero-row">
+            <span className="faces">{first.voters.slice(0, 6).map((v) => <Face key={v.id} person={v} />)}</span>
+            <span>{plural(first.votes, "pessoa quer", "pessoas querem")}</span>
+          </div>
+          <div className="hero-row">
+            <PriceTag game={first.game} />
+            <VoteButton appid={first.game.appid} name={first.game.name} myVote={first.myVote} owned={first.owned} />
+          </div>
+        </div>
+      </div>
+      <div className="next">
+        <h2>Logo atrás</h2>
+        {rest.slice(0, 5).map((g) => (
+          <Link key={g.game.appid} href={`/jogo/${g.game.appid}`} className="row-game">
+            <span className="pos">{g.position}</span>
+            <Art srcs={[g.game.header]} name={g.game.name} />
+            <b>{g.game.name}</b>
+            <PriceTag game={g.game} />
+          </Link>
+        ))}
+        {!rest.length && <p className="muted">Só um jogo no ranking por enquanto. Vote em mais.</p>}
+        <Link href="/ranking" style={{ color: "var(--blue)", padding: "10px 6px" }}>Ver o ranking completo</Link>
+      </div>
+    </div>
+  );
+}
+
+async function OnSale({ userId }: { userId: string }) {
+  const games = (await ranking(userId)).filter((g) => (g.game.price?.pct ?? 0) > 0).slice(0, 4);
+  if (!games.length) return null;
+  return (
+    <section className="section">
+      <div className="section-head"><h2>Do nosso ranking, em promoção agora</h2></div>
+      <CardGrid items={games} />
+    </section>
+  );
+}
+
+async function ForYou({ userId }: { userId: string }) {
+  const { cards } = await recommendations(userId);
+  return <CardGrid items={cards.slice(0, 8)} />;
+}
+
+async function Sales({ userId }: { userId: string }) {
+  return <CardGrid items={(await explore(userId, "promocoes", "")).items.filter((i) => !i.owned).slice(0, 8)} />;
+}
+
+async function Talks() {
+  const posts = await recentPosts(4);
+  if (!posts.length) return <p className="muted">Nenhuma conversa ainda. Abra a página de um jogo e puxe assunto.</p>;
+  const f = await family();
+  return <Talk posts={posts} names={f.games} />;
+}
+
+export default async function Home() {
+  const user = await requirePageUser();
+  return (
+    <>
+      <Suspense fallback={<div className="skeleton" style={{ height: 370 }} />}><Top userId={user.id} /></Suspense>
+      <Suspense><OnSale userId={user.id} /></Suspense>
+      <section className="section">
+        <div className="section-head"><h2>Para você, {user.username}</h2><Link href="/explorar?aba=voce">Ver mais</Link></div>
+        <Suspense fallback={<GridSkeleton />}><ForYou userId={user.id} /></Suspense>
+      </section>
+      <section className="section">
+        <div className="section-head"><h2>Promoções na Steam</h2><Link href="/explorar?aba=promocoes">Ver mais</Link></div>
+        <Suspense fallback={<GridSkeleton />}><Sales userId={user.id} /></Suspense>
+      </section>
+      <section className="section">
+        <div className="section-head"><h2>Últimas conversas</h2><Link href="/conversas">Ver todas</Link></div>
+        <Suspense fallback={<div className="skeleton" style={{ height: 160 }} />}><Talks /></Suspense>
+      </section>
+    </>
+  );
+}
