@@ -30,7 +30,7 @@ const safeUrl = (value: unknown, host: string) => {
  * Só lojas oficiais; revendedores de chave ficam de fora de propósito.
  */
 export async function ggDeals(appids: number[]): Promise<Map<number, BestPrice>> {
-  const key = process.env.GGDEALS_API_KEY;
+  const key = process.env.GGDEALS_API_KEY?.trim();
   const out = new Map<number, BestPrice>();
   if (!key || !appids.length) return out;
   const ids = [...new Set(appids)].sort((a, b) => a - b).slice(0, 50);
@@ -58,7 +58,7 @@ interface ItadMoney { amount: number; currency: string }
 
 /** IsThereAnyDeal: preço loja por loja. Liga sozinho quando existir ITAD_API_KEY. */
 async function itad(appid: number): Promise<Pick<PriceReport, "offers" | "low">> {
-  const key = process.env.ITAD_API_KEY;
+  const key = process.env.ITAD_API_KEY?.trim();
   if (!key) return { offers: [], low: null };
   const post = (body: unknown): RequestInit => ({
     method: "POST",

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import SearchIcon from "@mui/icons-material/Search";
+import SearchIcon from "@mui/icons-material/SearchRounded";
 import type { CardData } from "@/lib/types";
 import Art from "./Art";
 import PriceTag from "./PriceTag";

@@ -2,7 +2,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ListItemText, Menu, MenuItem } from "@mui/material";
-import CheckIcon from "@mui/icons-material/Check";
+import CheckIcon from "@mui/icons-material/CheckRounded";
 import { VOTES, voteLabel } from "@/lib/catalog";
 import { send } from "./api";
 import { useToast } from "./Toast";

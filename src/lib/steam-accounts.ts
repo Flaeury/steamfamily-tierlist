@@ -9,7 +9,7 @@ export const isStale = (checkedAt: string | null) => !checkedAt || Date.now() - 
 
 /** Rotas que exigem a chave da Steam. Sem cache: queremos sempre o estado atual. */
 async function steam<T>(path: string, params: Record<string, string>): Promise<T> {
-  const key = process.env.STEAM_API_KEY;
+  const key = process.env.STEAM_API_KEY?.trim();
   if (!key) throw new Error("Falta STEAM_API_KEY");
   const url = `${API}/${path}?${new URLSearchParams({ key, ...params })}`;
   const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });

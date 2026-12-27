@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Rating, TextField } from "@mui/material";
-import ThumbUpIcon from "@mui/icons-material/ThumbUp";
-import ThumbDownIcon from "@mui/icons-material/ThumbDown";
+import ThumbUpIcon from "@mui/icons-material/ThumbUpRounded";
+import ThumbDownIcon from "@mui/icons-material/ThumbDownRounded";
 import { send } from "./api";
 import { useToast } from "./Toast";
 

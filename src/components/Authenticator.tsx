@@ -40,7 +40,7 @@ export default function Authenticator({ enabled }: { enabled: boolean }) {
         <p>No celular, toque no botão para abrir seu aplicativo de códigos. No computador, aponte o aplicativo para o QR code.</p>
         <Button component="a" href={setup.uri} variant="outlined">Abrir no aplicativo</Button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={setup.qr} alt="QR code para o aplicativo autenticador" width={200} height={200} style={{ borderRadius: 4, maxWidth: "100%" }} />
+        <img src={setup.qr} alt="QR code para o aplicativo autenticador" width={200} height={200} style={{ borderRadius: 16, maxWidth: "100%" }} />
         <details><summary className="tap">Prefiro digitar a chave</summary><p className="secret">{setup.secret.match(/.{4}/g)!.join(" ")}</p></details>
         <TextField label="Código que apareceu" value={code} onChange={(e) => setCode(e.target.value)} slotProps={{ htmlInput: codeProps }} required />
         <div className="hero-row">
