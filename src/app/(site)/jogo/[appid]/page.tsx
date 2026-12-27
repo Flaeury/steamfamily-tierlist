@@ -10,6 +10,7 @@ import { CardGrid, GridSkeleton, reviewTone } from "@/components/GameCard";
 import Prices from "@/components/Prices";
 import PriceTag from "@/components/PriceTag";
 import ReviewForm from "@/components/ReviewForm";
+import ShareGame from "@/components/ShareGame";
 import Shots from "@/components/Shots";
 import Thread from "@/components/Thread";
 import Who from "@/components/Who";
@@ -130,6 +131,7 @@ export default async function GamePage({ params }: Props) {
                 {voters.map((v) => <div key={v.user_id}><Face person={f.members.get(v.user_id) ?? null} /><span><Link href={`/pessoa/${v.user_id}`}>{f.members.get(v.user_id)?.username}</Link></span><span className="voter-w"><VoteIcon weight={v.weight} />{voteLabel(v.weight)}</span></div>)}
               </div>
             )}
+            <ShareGame appid={appid} name={game.name} />
             {wishers && <p className="small muted">Na wishlist de {wishers.join(", ")}</p>}
             {steamOwners ? <p className="small muted">Na conta Steam de {steamOwners.join(", ")}{item && !game.shareable && ". Este jogo não entra no compartilhamento familiar: só joga quem comprou."}</p> : (
             <ConfirmButton

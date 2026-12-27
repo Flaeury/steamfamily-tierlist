@@ -7,9 +7,10 @@ import People from "@/components/People";
 import PriceTag from "@/components/PriceTag";
 import Talk from "@/components/Talk";
 import VoteButton from "@/components/VoteButton";
+import { chatPage } from "@/lib/chat";
 import { explore } from "@/lib/explore";
 import { family, ranking, recommendations, sharedWishlist } from "@/lib/family";
-import { recentPosts } from "@/lib/forum";
+import { recentPosts, type Post } from "@/lib/forum";
 import { plural } from "@/lib/format";
 import { requirePageUser } from "@/lib/session";
 
@@ -77,7 +78,7 @@ async function Shared({ userId }: { userId: string }) {
 }
 
 async function Everyone() {
-  return <People people={(await family()).people} />;
+  return <People family={await family()} />;
 }
 
 async function ForYou({ userId }: { userId: string }) {
@@ -89,9 +90,23 @@ async function Sales({ userId }: { userId: string }) {
   return <CardGrid items={(await explore(userId, "promocoes", "")).items.filter((i) => !i.owned).slice(0, 8)} />;
 }
 
-async function Talks() {
-  const posts = await recentPosts(4);
-  if (!posts.length) return <p className="muted">Nenhuma conversa ainda. Abra a página de um jogo e puxe assunto.</p>;
+async function Talks({ userId }: { userId: string }) {
+  const [{ messages }, posts] = await Promise.all([chatPage(userId, undefined, 3), recentPosts(2)]);
+  return (
+    <div className="stack">
+      <Link href="/conversas" className="panel peek">
+        {!messages.length && <p>O bate-papo da família está vazio. Mande a primeira mensagem.</p>}
+        {messages.map((m) => (
+          <span key={m.id}><Face person={m.author} /><b>{m.author?.username ?? "Ex-membro"}</b><span>{[m.gameName && `Mandou ${m.gameName}`, m.body].filter(Boolean).join(": ") || "Mandou uma figurinha"}</span></span>
+        ))}
+        <span className="vote" data-on="true">Abrir o bate-papo</span>
+      </Link>
+      {posts.length > 0 && <Posts posts={posts} />}
+    </div>
+  );
+}
+
+async function Posts({ posts }: { posts: Post[] }) {
   const f = await family();
   return <Talk posts={posts} names={f.games} />;
 }
@@ -120,7 +135,7 @@ export default async function Home() {
       </section>
       <section className="section">
         <div className="section-head"><h2>Últimas conversas</h2><Link href="/conversas">Ver todas</Link></div>
-        <Suspense fallback={<div className="skeleton" style={{ height: 160 }} />}><Talks /></Suspense>
+        <Suspense fallback={<div className="skeleton" style={{ height: 160 }} />}><Talks userId={user.id} /></Suspense>
       </section>
     </>
   );

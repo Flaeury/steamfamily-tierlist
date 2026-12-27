@@ -69,3 +69,22 @@ export interface PriceReport {
   /** Referência em dólar (CheapShark). */
   usd: StoreOffer[];
 }
+
+export interface ChatMessage {
+  id: string;
+  userId: string;
+  author: Person | null;
+  body: string;
+  /** Figurinha do site (chave) ou enviada pela família (endereço). */
+  sticker: string | null;
+  stickerUrl: string | null;
+  appid: number | null;
+  gameName: string | null;
+  card: CardData | null;
+  reply: { id: string; name: string; text: string } | null;
+  createdAt: string;
+}
+
+export interface ChatPage { version: string; more: boolean; messages: ChatMessage[] }
+
+export interface Sticker { id: string; url: string; user_id: string }

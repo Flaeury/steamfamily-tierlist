@@ -109,6 +109,35 @@ create table if not exists public.steam_accounts (
 );
 alter table public.steam_accounts add column if not exists wishlist bigint[] not null default '{}';
 
+-- 5b. Bate-papo da família ------------------------------------------------------
+-- Figurinhas que o pessoal enviou. "hidden" tira do painel sem sumir das mensagens antigas.
+create table if not exists public.chat_stickers (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users(id) on delete cascade,
+  url text not null,
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.chat_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users(id) on delete cascade,
+  reply_to uuid references public.chat_messages(id) on delete set null,
+  body text not null default '' check (char_length(body) <= 2000),
+  sticker text,
+  sticker_url text,
+  appid bigint,
+  created_at timestamptz not null default now(),
+  check (body <> '' or sticker is not null or sticker_url is not null or appid is not null)
+);
+create index if not exists chat_messages_recent_idx on public.chat_messages (created_at desc);
+create index if not exists chat_messages_reply_idx on public.chat_messages (reply_to);
+alter table public.chat_stickers enable row level security;
+alter table public.chat_messages enable row level security;
+do $$ begin
+  grant select, insert, update, delete on public.chat_stickers, public.chat_messages to service_role;
+  revoke all on public.chat_stickers, public.chat_messages from anon, authenticated;
+exception when undefined_object then null; end $$;
+
 -- 6. Tranca as tabelas --------------------------------------------------------
 -- Com RLS ligado e sem políticas, só o servidor do site (service_role) lê e
 -- escreve. A chave pública do Supabase deixa de enxergar qualquer coisa.
@@ -138,7 +167,7 @@ end $$;
 
 -- 8. Pasta dos avatares ---------------------------------------------------------
 do $$ begin
-  insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true)
+  insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true), ('stickers', 'stickers', true)
   on conflict (id) do nothing;
 exception when undefined_table or invalid_schema_name then null; end $$;
 

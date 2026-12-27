@@ -26,7 +26,7 @@ export default async function Library() {
           <Link href="/perfil#steam" className="vote" data-on="true">Ligar minha Steam</Link>
         </div>
       )}
-      <People people={f.people} />
+      <People family={f} />
       {games.length ? <ShelfSearch games={games} /> : <div className="empty"><p>Nenhum jogo ainda. Ligue as contas da Steam da família ou marque “A família já tem” na página de um jogo.</p></div>}
     </>
   );

@@ -17,3 +17,15 @@ export const dateTime = (value: string) =>
   new Date(value).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });
 
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString("pt-BR")} ${n === 1 ? one : many}`;
+
+export const chatTime = (value: string) => new Date(value).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+
+const dayKey = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: TZ });
+
+export function chatDay(value: string) {
+  const date = new Date(value);
+  const key = dayKey(date);
+  if (key === dayKey(new Date())) return "Hoje";
+  if (key === dayKey(new Date(Date.now() - 86_400_000))) return "Ontem";
+  return date.toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: TZ });
+}

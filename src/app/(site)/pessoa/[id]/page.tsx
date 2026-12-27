@@ -10,7 +10,7 @@ import { wishlistOf } from "@/lib/explore";
 import { family, type Family, type FamilyPerson } from "@/lib/family";
 import { plural } from "@/lib/format";
 import { requirePageUser } from "@/lib/session";
-import { shelfOf } from "@/lib/shelf";
+import { gameCounter, shelfOf } from "@/lib/shelf";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -66,7 +66,7 @@ export default async function PersonPage({ params }: Props) {
         <div>
           <h1>{person.username}</h1>
           {steam && steam.name !== person.username && <p className="muted">Na Steam: {steam.name}</p>}
-          {steam && <p>{plural(steam.appids.length, "jogo", "jogos")} · {plural(steam.wishlist.length, "na wishlist", "na wishlist")}{person.member && ` · ${plural(votes, "voto", "votos")}`}</p>}
+          {steam && <p>{plural((await gameCounter(f))(steam.appids), "jogo", "jogos")} · {plural(steam.wishlist.length, "na wishlist", "na wishlist")}{person.member && ` · ${plural(votes, "voto", "votos")}`}</p>}
         </div>
         {me && <Link href="/perfil" className="vote">Editar perfil</Link>}
       </div>

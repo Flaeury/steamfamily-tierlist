@@ -8,7 +8,9 @@ import ResetPassword from "@/components/ResetPassword";
 import SteamLink from "@/components/SteamLink";
 import { db, must } from "@/lib/db";
 import { dateTime, plural, shortDate } from "@/lib/format";
+import { family } from "@/lib/family";
 import { requirePageUser } from "@/lib/session";
+import { gameCounter } from "@/lib/shelf";
 import type { Person } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Administração" };
@@ -45,6 +47,7 @@ export default async function Admin() {
     </div>
   );
 
+  const count = await gameCounter(await family());
   return (
     <>
       <div className="page-head"><h1>Administração</h1></div>
@@ -85,7 +88,7 @@ export default async function Admin() {
                 <div style={{ flex: "1 1 200px" }}>
                   <b>{s.name || "Conta da Steam"}</b>{owner && <span className="muted"> de {owner.username}</span>}
                   <p className={`small ${s.status === "ok" ? "muted" : "mid"}`}>
-                    {s.status === "privada" ? "Jogos privados: a pessoa precisa deixar “Detalhes dos jogos” como Público" : s.status === "erro" ? "A Steam não respondeu na última vez" : plural(s.appids.length, "jogo", "jogos")}
+                    {s.status === "privada" ? "Jogos privados: a pessoa precisa deixar “Detalhes dos jogos” como Público" : s.status === "erro" ? "A Steam não respondeu na última vez" : plural(count(s.appids), "jogo", "jogos")}
                     {s.synced_at && `, atualizado em ${dateTime(s.synced_at)}`}
                   </p>
                 </div>

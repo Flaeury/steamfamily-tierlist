@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Divider, IconButton, Menu, MenuItem } from "@mui/material";
 import HomeIcon from "@mui/icons-material/HomeRounded";
 import ExploreIcon from "@mui/icons-material/ExploreRounded";
@@ -39,6 +39,27 @@ export default function Header({ user, pending }: { user: CurrentUser; pending: 
   const router = useRouter();
   const toast = useToast();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [fresh, setFresh] = useState(false);
+
+  // Bolinha em "Conversas" quando alguém falou depois da última visita.
+  useEffect(() => {
+    let alive = true;
+    const check = async () => {
+      if (document.hidden) return;
+      if (path === "/conversas") return setFresh(false);
+      try {
+        const res = await fetch("/api/chat?aviso=1");
+        if (!res.ok) return;
+        const { last } = await res.json();
+        let seen = "";
+        try { seen = localStorage.getItem("chat-visto") ?? ""; } catch {}
+        if (alive) setFresh(!!last && last.user_id !== user.id && (!seen || Date.parse(last.created_at) > Date.parse(seen)));
+      } catch {}
+    };
+    check();
+    const timer = setInterval(check, 60_000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [path, user.id]);
   const current = (href: string) => ((href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined);
   const go = (href: string) => { setAnchor(null); router.push(href); };
 
@@ -57,7 +78,7 @@ export default function Header({ user, pending }: { user: CurrentUser; pending: 
         <div className="wrap top-in">
           <Link href="/" className="logo" aria-label={`${SITE}, início`}><Logo /><span>{SITE}</span></Link>
           <nav className="nav" aria-label="Principal">
-            {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.label}</Link>)}
+            {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.label}{fresh && n.href === "/conversas" && <i className="dot" role="img" aria-label="Mensagens novas" />}</Link>)}
           </nav>
           <Search />
           <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="Sua conta" sx={{ p: 0.25 }}>
@@ -74,7 +95,7 @@ export default function Header({ user, pending }: { user: CurrentUser; pending: 
         </div>
       </header>
       <nav className="bottom" aria-label="Principal">
-        {NAV.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={current(href)}><span><Icon /></span>{label}</Link>)}
+        {NAV.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={current(href)}><span><Icon />{fresh && href === "/conversas" && <i className="dot" role="img" aria-label="Mensagens novas" />}</span>{label}</Link>)}
       </nav>
     </>
   );
