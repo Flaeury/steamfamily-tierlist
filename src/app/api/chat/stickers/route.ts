@@ -17,7 +17,13 @@ export async function POST(req: Request) {
     if (!kind) throw new ApiError(400, "Use uma imagem JPG, PNG ou WebP");
     const bucket = db().storage.from("stickers");
     const path = `${user.id}/${crypto.randomUUID()}.${kind.ext}`;
-    const { error } = await bucket.upload(path, buffer, { contentType: kind.type, cacheControl: "31536000" });
+    const upload = () => bucket.upload(path, buffer, { contentType: kind.type, cacheControl: "31536000" });
+    let { error } = await upload();
+    if (error && /bucket not found/i.test(error.message)) {
+      // A pasta ainda não existe neste projeto: cria e tenta mais uma vez.
+      await db().storage.createBucket("stickers", { public: true });
+      ({ error } = await upload());
+    }
     if (error) throw error;
     const sticker = must(await db().from("chat_stickers").insert({ user_id: user.id, url: bucket.getPublicUrl(path).data.publicUrl }).select("id, url, user_id").single());
     return NextResponse.json({ sticker });
