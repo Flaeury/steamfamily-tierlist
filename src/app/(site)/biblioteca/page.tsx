@@ -17,14 +17,13 @@ export default async function Library() {
   ]);
   const names = new Map<number, string>();
   for (const list of lists) for (const g of list.games) if (g.name) names.set(g.appid, g.name);
-  // As listas da Steam já vêm sem DLC. Só o que foi marcado à mão precisa passar pelo filtro.
-  const manual = [...f.games.values()].filter((g) => g.purchased && !f.steamOwners.has(g.appid));
   // Capas de todos: cache de um dia. Se a Steam falhar, aparecem os nomes.
   const checked = await getChecked([...f.owned], { revalidate: 86400, light: true }).catch(() => null);
-  const extras = new Set(manual.filter((g) => checked?.get(g.appid)?.verdict === "extra" && !f.allowed.has(g.appid)).map((g) => g.appid));
+  // Programas, demos, trilhas e DLCs também vêm na lista de cada conta, e não são jogos.
+  const isExtra = (id: number) => checked?.get(id)?.verdict === "extra" && !f.allowed.has(id);
   const games: ShelfGame[] = [...f.owned]
-    .filter((id) => !f.blocked.has(id) && !extras.has(id))
-    .map((appid) => {
+    .filter((id) => !f.blocked.has(id) && !isExtra(id))
+    .map((appid): ShelfGame => {
       const info = checked?.get(appid)?.game;
       return { appid, name: info?.name ?? names.get(appid) ?? f.games.get(appid)?.name ?? `Jogo ${appid}`, cover: info?.library ?? null, owners: f.steamOwners.get(appid)?.join(", ") ?? "", group: !f.steamOwners.has(appid) ? "manual" : !info ? "sumiu" : info.shareable ? "familia" : "dono" };
     })
