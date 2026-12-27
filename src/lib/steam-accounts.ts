@@ -36,7 +36,8 @@ export async function syncAccount(account: { id: string; steam_id: string }): Pr
   const now = new Date().toISOString();
   try {
     const [owned, profile] = await Promise.all([
-      steam<{ response: { game_count?: number; games?: Owned[] } }>("IPlayerService/GetOwnedGames/v1/", { steamid: account.steam_id, include_appinfo: "true" }),
+      // Sem skip_unvetted_apps a Steam esconde os jogos com "recursos de perfil limitados".
+      steam<{ response: { game_count?: number; games?: Owned[] } }>("IPlayerService/GetOwnedGames/v1/", { steamid: account.steam_id, include_appinfo: "true", skip_unvetted_apps: "false" }),
       steam<{ response: { players?: { personaname?: string }[] } }>("ISteamUser/GetPlayerSummaries/v2/", { steamids: account.steam_id }).catch(() => null),
     ]);
     const name = profile?.response.players?.[0]?.personaname;
