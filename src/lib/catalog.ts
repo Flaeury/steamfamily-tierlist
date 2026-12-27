@@ -2,6 +2,7 @@
 export const TABS = [
   { key: "voce", label: "Para você" },
   { key: "alta", label: "Em alta" },
+  { key: "wishlist", label: "Wishlist compartilhada" },
   { key: "promocoes", label: "Promoções" },
   { key: "lancamentos", label: "Lançamentos" },
   { key: "breve", label: "Em breve" },

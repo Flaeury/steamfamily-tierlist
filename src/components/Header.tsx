@@ -9,6 +9,7 @@ import LeaderboardIcon from "@mui/icons-material/LeaderboardRounded";
 import SportsEsportsIcon from "@mui/icons-material/SportsEsportsRounded";
 import ForumIcon from "@mui/icons-material/ForumRounded";
 import type { CurrentUser } from "@/lib/session";
+import { SITE } from "@/lib/site";
 import { send } from "./api";
 import Face from "./Face";
 import Search from "./Search";
@@ -22,12 +23,13 @@ const NAV = [
   { href: "/conversas", label: "Conversas", Icon: ForumIcon },
 ];
 
+/** Controle com um coração no lugar do botão: o jogo que a família mais quer. */
 export function Logo() {
   return (
-    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
-      <rect x="2" y="17" width="8" height="12" rx="4" fill="#7bd88f" />
-      <rect x="12" y="4" width="8" height="25" rx="4" fill="#66c0f4" />
-      <rect x="22" y="11" width="8" height="18" rx="4" fill="#f2b34c" />
+    <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden>
+      <path d="M10.2 7h11.6c4.3 0 6.6 3 7.3 7.200l.8 5.400c.5 3-1.200 5.400-3.700 5.400-1.700 0-2.900-.9-3.900-2.300l-1.300-1.800a2 2 0 0 0-1.600-.8h-4.800a2 2 0 0 0-1.600.8l-1.300 1.800C8.700 24.100 7.500 25 5.800 25c-2.500 0-4.200-2.400-3.700-5.400l.8-5.400C3.600 10 5.900 7 10.2 7Z" fill="#66c0f4" />
+      <path d="M10.5 10.400v5.200M7.900 13h5.200" stroke="#14202c" strokeWidth="2.3" strokeLinecap="round" />
+      <path d="M21.3 16.700c-2.7-1.7-3.9-3-3.9-4.500a2.1 2.1 0 0 1 3.9-1.1 2.1 2.1 0 0 1 3.9 1.100c0 1.5-1.2 2.8-3.9 4.500Z" fill="#ff5f93" stroke="#14202c" strokeWidth="1.1" strokeLinejoin="round" paintOrder="stroke" />
     </svg>
   );
 }
@@ -53,7 +55,7 @@ export default function Header({ user, pending }: { user: CurrentUser; pending: 
     <>
       <header className="top">
         <div className="wrap top-in">
-          <Link href="/" className="logo" aria-label="Tier List da Família, início"><Logo /><span>Tier List da Família</span></Link>
+          <Link href="/" className="logo" aria-label={`${SITE}, início`}><Logo /><span>{SITE}</span></Link>
           <nav className="nav" aria-label="Principal">
             {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.label}</Link>)}
           </nav>
@@ -63,7 +65,8 @@ export default function Header({ user, pending }: { user: CurrentUser; pending: 
           </IconButton>
           <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
             <MenuItem disabled>{user.username}</MenuItem>
-            <MenuItem onClick={() => go("/perfil")}>Meu perfil</MenuItem>
+            <MenuItem onClick={() => go(`/pessoa/${user.id}`)}>Meu perfil</MenuItem>
+            <MenuItem onClick={() => go("/perfil")}>Editar perfil</MenuItem>
             {user.is_admin && <MenuItem onClick={() => go("/admin")}>Administração{pending > 0 && ` (${pending} esperando)`}</MenuItem>}
             <Divider />
             <MenuItem onClick={logout}>Sair</MenuItem>

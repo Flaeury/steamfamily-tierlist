@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, must } from "@/lib/db";
-import { canShow, family } from "@/lib/family";
+import { canOpen, family } from "@/lib/family";
 import { ApiError, asAppid, fail, limit, readJson, requireUser } from "@/lib/http";
 import { getChecked } from "@/lib/steam";
 
@@ -21,7 +21,7 @@ export async function PUT(req: Request) {
     }
     const [f, checked] = await Promise.all([family(), getChecked([appid])]);
     const item = checked.get(appid);
-    if (!item || !canShow(f, item)) throw new ApiError(403, "Esse jogo não pode entrar na biblioteca");
+    if (!item || !canOpen(f, item)) throw new ApiError(403, "Esse jogo não pode entrar na biblioteca");
     must(
       await db().from("games").upsert(
         { appid, name: item.game.name, purchased: true, purchased_by: user.id, purchased_at: new Date().toISOString() },

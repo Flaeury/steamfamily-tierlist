@@ -3,11 +3,12 @@ import Link from "next/link";
 import Art from "@/components/Art";
 import Face from "@/components/Face";
 import { CardGrid, GridSkeleton } from "@/components/GameCard";
+import People from "@/components/People";
 import PriceTag from "@/components/PriceTag";
 import Talk from "@/components/Talk";
 import VoteButton from "@/components/VoteButton";
 import { explore } from "@/lib/explore";
-import { family, ranking, recommendations } from "@/lib/family";
+import { family, ranking, recommendations, sharedWishlist } from "@/lib/family";
 import { recentPosts } from "@/lib/forum";
 import { plural } from "@/lib/format";
 import { requirePageUser } from "@/lib/session";
@@ -69,6 +70,16 @@ async function OnSale({ userId }: { userId: string }) {
   );
 }
 
+async function Shared({ userId }: { userId: string }) {
+  const cards = await sharedWishlist(userId);
+  if (!cards.length) return <p className="muted">Nenhum jogo em comum por enquanto. Quando duas pessoas da família tiverem o mesmo jogo na wishlist da Steam, ele aparece aqui.</p>;
+  return <CardGrid items={cards.slice(0, 8)} />;
+}
+
+async function Everyone() {
+  return <People people={(await family()).people} />;
+}
+
 async function ForYou({ userId }: { userId: string }) {
   const { cards } = await recommendations(userId);
   return <CardGrid items={cards.slice(0, 8)} />;
@@ -92,12 +103,20 @@ export default async function Home() {
       <Suspense fallback={<div className="skeleton" style={{ height: 370 }} />}><Top userId={user.id} /></Suspense>
       <Suspense><OnSale userId={user.id} /></Suspense>
       <section className="section">
+        <div className="section-head"><h2>Wishlist compartilhada</h2><Link href="/explorar?aba=wishlist">Ver mais</Link></div>
+        <Suspense fallback={<GridSkeleton />}><Shared userId={user.id} /></Suspense>
+      </section>
+      <section className="section">
         <div className="section-head"><h2>Para você, {user.username}</h2><Link href="/explorar?aba=voce">Ver mais</Link></div>
         <Suspense fallback={<GridSkeleton />}><ForYou userId={user.id} /></Suspense>
       </section>
       <section className="section">
         <div className="section-head"><h2>Promoções na Steam</h2><Link href="/explorar?aba=promocoes">Ver mais</Link></div>
         <Suspense fallback={<GridSkeleton />}><Sales userId={user.id} /></Suspense>
+      </section>
+      <section className="section">
+        <div className="section-head"><h2>Quem é da família</h2></div>
+        <Suspense fallback={<div className="skeleton" style={{ height: 64 }} />}><Everyone /></Suspense>
       </section>
       <section className="section">
         <div className="section-head"><h2>Últimas conversas</h2><Link href="/conversas">Ver todas</Link></div>

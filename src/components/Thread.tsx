@@ -5,7 +5,7 @@ import { Button, TextField } from "@mui/material";
 import { dateTime } from "@/lib/format";
 import type { Post } from "@/lib/forum";
 import { send } from "./api";
-import Face from "./Face";
+import Who from "./Who";
 import { useToast } from "./Toast";
 
 interface ComposerProps { label: string; button: string; initial?: string; autoFocus?: boolean; onSend: (body: string) => Promise<void>; onCancel?: () => void }
@@ -71,7 +71,7 @@ export default function Thread({ appid, posts, me }: { appid: number; posts: Pos
   const render = (p: Post, root: string) => (
     <>
       <div className="item-head">
-        <Face person={p.author} /><b>{p.author?.username ?? "Ex-membro"}</b>
+        <Who person={p.author} />
         <time dateTime={p.created_at}>{dateTime(p.created_at)}{p.edited_at && " (editada)"}</time>
       </div>
       {editing === p.id ? (

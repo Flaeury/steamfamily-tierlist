@@ -107,6 +107,7 @@ create table if not exists public.steam_accounts (
   checked_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.steam_accounts add column if not exists wishlist bigint[] not null default '{}';
 
 -- 6. Tranca as tabelas --------------------------------------------------------
 -- Com RLS ligado e sem políticas, só o servidor do site (service_role) lê e

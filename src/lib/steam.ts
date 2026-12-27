@@ -143,7 +143,7 @@ export async function getChecked(appids: number[], options: { revalidate?: numbe
   const size = options.light ? 80 : 40;
   const batches: number[][] = [];
   for (let i = 0; i < sorted.length; i += size) batches.push(sorted.slice(i, i + size));
-  const request = options.light ? { include_assets: true } : options.screenshots ? { ...BASE_REQUEST, include_screenshots: true } : BASE_REQUEST;
+  const request = options.light ? { include_assets: true, include_tag_count: 20 } : options.screenshots ? { ...BASE_REQUEST, include_screenshots: true } : BASE_REQUEST;
   const results = await settle(
     batches.map((batch) => () =>
       getJson<ItemsResponse>(
@@ -198,7 +198,7 @@ export async function queryStore(o: QueryOptions) {
           type_filters: { include_games: true },
           tagids_exclude: EXCLUDED_TAGS.map(String),
           ...(o.tag ? { tagids_must_match: [{ tagids: [String(o.tag)] }] } : {}),
-          ...(o.minDiscount ? { price_filters: { min_discount_percent: o.minDiscount, exclude_free_items: true } } : {}),
+          ...(o.minDiscount ? { price_filters: { min_discount_percent: o.minDiscount, exclude_free_items: true } } : o.comingSoon ? {} : { price_filters: { exclude_free_items: true } }),
         },
       },
       context: CONTEXT,

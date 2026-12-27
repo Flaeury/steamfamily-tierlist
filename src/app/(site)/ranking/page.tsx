@@ -59,7 +59,7 @@ export default async function Ranking() {
                 <div className="board-mid">
                   <Link href={`/jogo/${g.game.appid}`}>{g.game.name}</Link>
                   <div className="hero-row small muted">
-                    <span className="faces" title={g.voters.map((v) => `${v.username}: ${voteLabel(v.weight)}`).join("\n")}>{g.voters.filter((v) => v.weight > 0).slice(0, 8).map((v) => <Face key={v.id} person={v} />)}</span>
+                    <span className="faces" title={g.voters.map((v) => `${v.username}: ${voteLabel(v.weight)}`).join("\n")}>{g.voters.filter((v) => v.weight > 0).slice(0, 8).map((v) => <Link key={v.id} href={`/pessoa/${v.id}`} aria-label={v.username}><Face person={v} /></Link>)}</span>
                     {plural(g.score, "ponto", "pontos")}
                     {g.voters.length > g.votes && <span className="nope"><VoteIcon weight={-1} />{plural(g.voters.length - g.votes, "não quer", "não querem")}</span>}
                   </div>

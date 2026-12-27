@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button, Rating } from "@mui/material";
 import Art from "@/components/Art";
@@ -11,10 +12,11 @@ import PriceTag from "@/components/PriceTag";
 import ReviewForm from "@/components/ReviewForm";
 import Shots from "@/components/Shots";
 import Thread from "@/components/Thread";
+import Who from "@/components/Who";
 import VoteButton from "@/components/VoteButton";
 import VoteIcon from "@/components/VoteIcon";
 import { voteLabel } from "@/lib/catalog";
-import { canShow, cardsFor, family, toCard } from "@/lib/family";
+import { canOpen, cardsFor, family, toCard } from "@/lib/family";
 import { postsOf, reviewsOf } from "@/lib/forum";
 import { dateTime, plural, shortDate } from "@/lib/format";
 import { requirePageUser } from "@/lib/session";
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const appid = parse((await params).appid);
   if (!user || !appid) return { title: "Jogo" };
   const [f, item] = await Promise.all([family(), getGame(appid).catch(() => null)]);
-  return { title: item && (canShow(f, item) || f.owned.has(appid)) ? item.game.name : "Jogo" };
+  return { title: item && (canOpen(f, item) || f.owned.has(appid)) ? item.game.name : "Jogo" };
 }
 
 async function Tags({ tags }: { tags: number[] }) {
@@ -70,7 +72,7 @@ async function Reviews({ appid, userId }: { appid: number; userId: string }) {
         {reviews.filter((r) => r.user_id !== userId).map((r) => (
           <article key={r.id} className="item">
             <div className="item-head">
-              <Face person={r.author} /><b>{r.author?.username ?? "Ex-membro"}</b><Rating value={r.rating} readOnly size="small" />
+              <Who person={r.author} /><Rating value={r.rating} readOnly size="small" />
               <time dateTime={r.updated_at}>{dateTime(r.updated_at)}</time>
               <span className={`rec ${r.recommend ? "yes" : "no"}`}>{r.recommend ? "Recomenda" : "Não recomenda"}</span>
             </div>
@@ -104,11 +106,12 @@ export default async function GamePage({ params }: Props) {
   const [f, item] = await Promise.all([family(), getGame(appid)]);
   const owned = f.owned.has(appid);
   if (f.blocked.has(appid)) notFound();
-  if (item ? !canShow(f, item) && !owned : !owned) notFound();
+  if (item ? !canOpen(f, item) && !owned : !owned) notFound();
   // Jogo que a família tem mas saiu da loja: mostra só o nome, sem quebrar.
   const game = item?.game ?? bare(appid, f.games.get(appid)?.name ?? "Jogo");
   const card = toCard(f, user.id, game);
   const steamOwners = f.steamOwners.get(appid);
+  const wishers = f.wishers.get(appid);
   const voters = f.votes.filter((v) => v.appid === appid).sort((a, b) => b.weight - a.weight);
 
   return (
@@ -121,12 +124,13 @@ export default async function GamePage({ params }: Props) {
         <aside className="side">
           <div className="panel stack">
             <div className="side-cover"><Art srcs={[game.header]} name={game.name} eager /></div>
-            {owned ? <VoteButton appid={appid} name={game.name} myVote={card.myVote} owned /> : <VoteButton appid={appid} name={game.name} myVote={card.myVote} owned={false} layout="segmented" />}
-            {!owned && voters.length > 0 && (
+            {!owned && game.isFree ? <p className="muted">Este jogo é gratuito, então não entra na votação. É só baixar na Steam.</p> : owned ? <VoteButton appid={appid} name={game.name} myVote={card.myVote} owned /> : <VoteButton appid={appid} name={game.name} myVote={card.myVote} owned={false} layout="segmented" />}
+            {!owned && !game.isFree && voters.length > 0 && (
               <div className="voters">
-                {voters.map((v) => <div key={v.user_id}><Face person={f.members.get(v.user_id) ?? null} /><span>{f.members.get(v.user_id)?.username}</span><span className="voter-w"><VoteIcon weight={v.weight} />{voteLabel(v.weight)}</span></div>)}
+                {voters.map((v) => <div key={v.user_id}><Face person={f.members.get(v.user_id) ?? null} /><span><Link href={`/pessoa/${v.user_id}`}>{f.members.get(v.user_id)?.username}</Link></span><span className="voter-w"><VoteIcon weight={v.weight} />{voteLabel(v.weight)}</span></div>)}
               </div>
             )}
+            {wishers && <p className="small muted">Na wishlist de {wishers.join(", ")}</p>}
             {steamOwners ? <p className="small muted">Na conta Steam de {steamOwners.join(", ")}{item && !game.shareable && ". Este jogo não entra no compartilhamento familiar: só joga quem comprou."}</p> : (
             <ConfirmButton
               fullWidth variant="outlined" color={owned ? "error" : "primary"} label={owned ? "Tirar da biblioteca" : "A família já tem"}

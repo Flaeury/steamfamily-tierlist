@@ -21,8 +21,11 @@ async function all<T>(page: (from: number, to: number) => PromiseLike<Page<T>>):
   }
 }
 
+/** Alguém da família: com cadastro no site, com conta Steam, ou os dois. */
+export interface FamilyPerson extends Person { member: boolean; steam: SteamAccount | null }
+
 /** Tudo que a família marcou. Lido uma vez por página. */
-export interface SteamAccount { id: string; user_id: string | null; name: string; appids: number[]; top_played: number[]; checked_at: string | null }
+export interface SteamAccount { id: string; user_id: string | null; name: string; appids: number[]; top_played: number[]; wishlist: number[]; checked_at: string | null }
 
 export const family = cache(async () => {
   const [votes, games, blocked, allowed, users, accounts] = await Promise.all([
@@ -31,22 +34,29 @@ export const family = cache(async () => {
     all<{ appid: number }>((a, b) => db().from("blocked_games").select("appid").order("appid").range(a, b)),
     all<{ appid: number }>((a, b) => db().from("allowed_games").select("appid").order("appid").range(a, b)),
     all<Person & { approved: boolean }>((a, b) => db().from("users").select("id, username, avatar_url, approved").order("id").range(a, b)),
-    all<SteamAccount>((a, b) => db().from("steam_accounts").select("id, user_id, name, appids, top_played, checked_at").order("id").range(a, b)),
+    all<SteamAccount>((a, b) => db().from("steam_accounts").select("id, user_id, name, appids, top_played, wishlist, checked_at").order("id").range(a, b)),
   ]);
   const members = new Map(users.filter((u) => u.approved).map((u) => [u.id, { id: u.id, username: u.username, avatar_url: u.avatar_url }]));
   // Biblioteca da Steam de cada um. Quem perdeu o acesso ao site deixa de contar.
   const libraries = accounts.filter((a) => !a.user_id || members.has(a.user_id));
   const steamOwners = new Map<number, string[]>();
+  const wishers = new Map<number, string[]>();
+  // Quem usa o site, mais as contas Steam que a admin adicionou de quem não usa.
+  const people: FamilyPerson[] = [...members.values()].map((m) => ({ ...m, member: true, steam: libraries.find((l) => l.user_id === m.id) ?? null }));
   for (const lib of libraries) {
     const label = (lib.user_id && members.get(lib.user_id)?.username) || lib.name || "alguém da família";
+    if (!lib.user_id) people.push({ id: lib.id, username: label, avatar_url: null, member: false, steam: lib });
     for (const id of lib.appids) steamOwners.set(id, [...(steamOwners.get(id) ?? []), label]);
+    for (const id of lib.wishlist) wishers.set(id, [...(wishers.get(id) ?? []), label]);
   }
   // Atualiza as bibliotecas vencidas depois de responder, sem atrasar a página.
   if (accounts.some((a) => isStale(a.checked_at))) after(syncStale);
   return {
     members,
+    people,
     libraries,
     steamOwners,
+    wishers,
     // voto de quem perdeu o acesso não conta mais
     votes: votes.filter((v) => members.has(v.user_id)),
     games: new Map(games.map((g) => [g.appid, g])),
@@ -58,8 +68,11 @@ export const family = cache(async () => {
 
 export type Family = Awaited<ReturnType<typeof family>>;
 
-/** Decisão final: a admin manda mais que o filtro automático. */
-export function canShow(f: Family, checked: Checked) {
+/** Pode ser sugerido e receber votos? Jogo gratuito não: não há o que decidir comprar. Na busca e na página dele, continua normal. */
+export const canShow = (f: Family, checked: Checked) => !checked.game.isFree && canOpen(f, checked);
+
+/** Pode ter página própria? A admin manda mais que o filtro automático. */
+export function canOpen(f: Family, checked: Checked) {
   if (f.blocked.has(checked.game.appid)) return false;
   return checked.verdict === "ok" || f.allowed.has(checked.game.appid);
 }
@@ -75,10 +88,10 @@ export function toCard(f: Family, userId: string, game: Game, reason?: string): 
   };
 }
 
-export async function cardsFor(userId: string, appids: number[]): Promise<CardData[]> {
+export async function cardsFor(userId: string, appids: number[], withFree = false): Promise<CardData[]> {
   const f = await family();
   const checked = await getChecked(appids.filter((id) => !f.blocked.has(id)));
-  return [...checked.values()].filter((c) => canShow(f, c)).map((c) => toCard(f, userId, c.game));
+  return [...checked.values()].filter((c) => (withFree ? canOpen : canShow)(f, c)).map((c) => toCard(f, userId, c.game));
 }
 
 export type Tier = "S" | "A" | "B" | "C";
@@ -168,3 +181,21 @@ export async function recommendations(userId: string, count = 36): Promise<{ car
   });
   return { cards: cards.slice(0, count), personal };
 }
+
+const list = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+
+/** Jogos que estão na lista de desejos de duas pessoas ou mais e que a família ainda não tem. */
+export const sharedWishlist = cache(async (userId: string): Promise<CardData[]> => {
+  const f = await family();
+  const place = (id: number) => f.libraries.reduce((sum, l) => { const i = l.wishlist.indexOf(id); return i < 0 ? sum : sum + i / l.wishlist.length; }, 0);
+  const ids = [...f.wishers]
+    .filter(([id, who]) => who.length > 1 && !f.owned.has(id) && !f.blocked.has(id))
+    .map(([id, who]) => ({ id, who, place: place(id) / who.length }))
+    .sort((a, b) => b.who.length - a.who.length || a.place - b.place)
+    .slice(0, 200);
+  const checked = await getChecked(ids.map((i) => i.id));
+  return ids.flatMap(({ id, who }) => {
+    const c = checked.get(id);
+    return c && canShow(f, c) ? [toCard(f, userId, c.game, `Na lista de ${list.format(who)}`)] : [];
+  }).filter((c) => c.myVote !== -1);
+});

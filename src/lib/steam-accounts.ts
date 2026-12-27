@@ -29,27 +29,47 @@ export async function resolveSteamId(input: unknown): Promise<string> {
   return response.steamid;
 }
 
+interface Wished { appid: number; priority?: number; date_added?: number }
+
+/** Lista de desejos na ordem da pessoa. Nulo quando a Steam não respondeu; vazia também pode ser lista privada. */
+async function readWishlist(steamid: string): Promise<number[] | null> {
+  try {
+    const { response } = await steam<{ response: { items?: Wished[] } }>("IWishlistService/GetWishlist/v1/", { steamid });
+    // Prioridade 0 é "sem ordem definida": vai para o fim, do mais novo para o mais antigo.
+    const order = (w: Wished) => w.priority || Infinity;
+    return [...(response.items ?? [])]
+      .sort((a, b) => (order(a) === order(b) ? (b.date_added ?? 0) - (a.date_added ?? 0) : order(a) - order(b)))
+      .map((w) => w.appid);
+  } catch (err) {
+    console.error("Lista de desejos da Steam:", err instanceof Error ? err.message : "falhou");
+    return null;
+  }
+}
+
 interface Owned { appid: number; name?: string; playtime_forever?: number }
 
 /** Lê os jogos de uma conta e salva. Se der errado, a última lista boa continua valendo. */
 export async function syncAccount(account: { id: string; steam_id: string }): Promise<"ok" | "privada" | "erro"> {
   const now = new Date().toISOString();
   try {
-    const [owned, profile] = await Promise.all([
+    const [owned, profile, wishlist] = await Promise.all([
       // Sem skip_unvetted_apps a Steam esconde os jogos com "recursos de perfil limitados".
       steam<{ response: { game_count?: number; games?: Owned[] } }>("IPlayerService/GetOwnedGames/v1/", { steamid: account.steam_id, include_appinfo: "true", skip_unvetted_apps: "false" }),
       steam<{ response: { players?: { personaname?: string }[] } }>("ISteamUser/GetPlayerSummaries/v2/", { steamids: account.steam_id }).catch(() => null),
+      readWishlist(account.steam_id),
     ]);
     const name = profile?.response.players?.[0]?.personaname;
+    const wished = wishlist ? { wishlist } : {}; // sem resposta, a última lista boa continua valendo
     const games = owned.response.games;
     // Com "Detalhes dos jogos" fechado, a Steam responde vazio em vez de dar erro.
     if (!games) {
-      must(await db().from("steam_accounts").update({ status: "privada", checked_at: now, ...(name ? { name } : {}) }).eq("id", account.id));
+      must(await db().from("steam_accounts").update({ status: "privada", checked_at: now, ...(name ? { name } : {}), ...wished }).eq("id", account.id));
       return "privada";
     }
     must(
       await db().from("steam_accounts").update({
         ...(name ? { name } : {}),
+        ...wished,
         appids: games.map((g) => g.appid),
         games: games.map((g) => ({ appid: g.appid, name: g.name ?? "" })),
         top_played: [...games].filter((g) => (g.playtime_forever ?? 0) >= 120).sort((a, b) => b.playtime_forever! - a.playtime_forever!).slice(0, 10).map((g) => g.appid),

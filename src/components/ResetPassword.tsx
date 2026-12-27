@@ -1,4 +1,5 @@
 "use client";
+import { SITE } from "@/lib/site";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
@@ -24,7 +25,7 @@ export default function ResetPassword({ userId, username }: { userId: string; us
     }
   }
   async function copy() {
-    const text = `Oi, ${username}! Sua senha provisória da Tier List da Família: ${password}\nEntre em ${window.location.origin}/login e crie uma nova. Ela vale por 48 horas.`;
+    const text = `Oi, ${username}! Sua senha provisória do ${SITE}: ${password}\nEntre em ${window.location.origin}/login e crie uma nova. Ela vale por 48 horas.`;
     try {
       await navigator.clipboard.writeText(text);
       toast("Mensagem copiada, é só colar na conversa");

@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Alert, Button, TextField } from "@mui/material";
 import { send } from "./api";
+import { SITE } from "@/lib/site";
 import { Logo } from "./Header";
 import { codeProps } from "./ResetForm";
 
@@ -35,8 +36,8 @@ export default function LoginForm({ next }: { next: string }) {
     <div className="gate-box single">
       <form className="gate-form" onSubmit={submit}>
         <Logo />
-        <h1>{askCode ? "Código do autenticador" : "Tier List da Família"}</h1>
-        <p className="muted">{askCode ? "Abra o aplicativo e digite os 6 números da Tier List da Família." : "Entre para votar nos próximos jogos."}</p>
+        <h1>{askCode ? "Código do autenticador" : SITE}</h1>
+        <p className="muted">{askCode ? `Abra o aplicativo e digite os 6 números de ${SITE}.` : "Entre para votar nos próximos jogos."}</p>
         {error && <Alert severity="error">{error}</Alert>}
         {askCode ? (
           <TextField key="code" label="Código de 6 dígitos" autoFocus value={code} onChange={(e) => setCode(e.target.value)} slotProps={{ htmlInput: codeProps }} required />

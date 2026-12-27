@@ -5,11 +5,12 @@ import { CssBaseline, ThemeProvider } from "@mui/material";
 import "@fontsource-variable/figtree";
 import "./globals.css";
 import { steamTheme } from "./theme";
+import { SITE, TAGLINE } from "@/lib/site";
 import ToastProvider from "@/components/Toast";
 
 export const metadata: Metadata = {
-  title: { default: "Tier List da Família", template: "%s | Tier List da Família" },
-  description: "O ranking dos próximos jogos da nossa família Steam",
+  title: { default: SITE, template: `%s | ${SITE}` },
+  description: TAGLINE,
   robots: { index: false, follow: false },
 };
 

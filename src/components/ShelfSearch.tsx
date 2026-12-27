@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Button, TextField } from "@mui/material";
 import Art from "./Art";
+import Carousel from "./Carousel";
 
 export type Group = "familia" | "dono" | "manual" | "sumiu";
 
@@ -29,12 +30,12 @@ export default function ShelfSearch({ games }: { games: ShelfGame[] }) {
   return (
     <div className="stack">
       <TextField label="Procurar na biblioteca" value={text} onChange={(e) => { setText(e.target.value); setCount(PAGE); }} sx={{ maxWidth: 420 }} />
-      <div className="tabs genres" role="group" aria-label="Filtrar a biblioteca">
+      <Carousel as="div" className="tabs genres" label="Filtrar a biblioteca">
         {GROUPS.map((g) => ({ ...g, total: games.filter((x) => x.group === g.key).length })).filter((g) => g.total > 0).map((g) => (
           <button key={g.key} type="button" aria-pressed={group === g.key} style={{ "--g": g.color } as React.CSSProperties}
             onClick={() => { setGroup(group === g.key ? null : g.key); setCount(PAGE); }}>{g.label} ({g.total})</button>
         ))}
-      </div>
+      </Carousel>
       {current && <p className="muted">{current.about}</p>}
       {!found.length && <p className="muted">Nenhum jogo encontrado aqui.</p>}
       <div className="shelf">

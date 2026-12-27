@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import QRCode from "qrcode";
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
     if (row.totp_enabled) throw new ApiError(409, "O autenticador já está ativado");
     const secret = newSecret();
     must(await db().from("users").update({ totp_secret: seal(secret), totp_last_step: 0 }).eq("id", row.id));
-    const uri = `otpauth://totp/${encodeURIComponent(`Tier List da Família:${row.username}`)}?secret=${secret}&issuer=${encodeURIComponent("Tier List da Família")}`;
+    const uri = `otpauth://totp/${encodeURIComponent(`${SITE}:${row.username}`)}?secret=${secret}&issuer=${encodeURIComponent(SITE)}`;
     return NextResponse.json({ secret, uri, qr: await QRCode.toDataURL(uri, { width: 240, margin: 2 }) });
   } catch (err) {
     return fail(err);

@@ -23,7 +23,7 @@ export default function GameCard({ data }: { data: CardData }) {
         </div>
         <div className="card-foot">
           <PriceTag game={game} />
-          <VoteButton appid={game.appid} name={game.name} myVote={data.myVote} owned={data.owned} />
+          {(!game.isFree || data.owned) && <VoteButton appid={game.appid} name={game.name} myVote={data.myVote} owned={data.owned} />}
         </div>
       </div>
     </article>
