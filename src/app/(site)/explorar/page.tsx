@@ -28,7 +28,7 @@ async function Shared({ userId, genre }: { userId: string; genre: string }) {
       <p className="muted">Só jogos que estão na wishlist da Steam de pelo menos duas pessoas e que a família ainda não tem.</p>
       {groups.map((g, i) => (i === 0 || g.items.length > 0) && (
         <section key={g.title} className="section" style={i === 0 ? { marginTop: 18 } : undefined}>
-          <div className="section-head"><h2>{g.title}{g.items.length > 0 && ` (${g.items.length})`}</h2><span className="muted small">{g.note}</span></div>
+          <div className="section-head"><h2>{g.title}{g.items.length > 0 && ` (${g.items.length})`}</h2><span className="muted small nowrap">{g.note}</span></div>
           {g.items.length ? <GridMore items={g.items} /> : <p className="muted">Nenhum jogo {genre ? "deste gênero " : ""}está na wishlist de todo mundo ainda.</p>}
         </section>
       ))}

@@ -20,7 +20,7 @@ export default function GameCard({ data }: { data: CardData }) {
           {data.wishers && (
             <p className="wishers" title={data.wishers.map((p) => p.username).join(", ")}>
               <span className="faces">{data.wishers.slice(0, 6).map((p) => <Link key={p.id} href={`/pessoa/${p.id}`} prefetch={false} aria-label={p.username}><Face person={p} /></Link>)}</span>
-              {plural(data.wishers.length, "pessoa quer", "pessoas querem")}
+              <span className="nowrap">{data.wishers.length} <span className="wide">{data.wishers.length === 1 ? "pessoa " : "pessoas "}</span>{data.wishers.length === 1 ? "quer" : "querem"}</span>
             </p>
           )}
           <p className="score-line">

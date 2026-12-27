@@ -427,3 +427,5 @@ main.wrap { padding-top: 22px; padding-bottom: 110px; }
 .car-go.right { right: 10px; }
 .wishers { display: flex; align-items: center; gap: 9px; margin: 7px 0 5px; font-size: 14px; }
 .wishers .faces a { display: inline-flex; border-radius: 50%; }
+.nowrap { white-space: nowrap; }
+@media (max-width: 640px) { .wishers .wide { display: none; } .wishers { gap: 7px; } }
