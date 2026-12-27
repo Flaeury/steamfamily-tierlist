@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import AccountOwner from "@/components/AccountOwner";
 import AllowForm from "@/components/AllowForm";
 import ConfirmButton from "@/components/ConfirmButton";
 import Face from "@/components/Face";
@@ -74,7 +75,7 @@ export default async function Admin() {
         <div className="section-head"><h2>Contas Steam da família</h2></div>
         <div className="stack">
           <div className="panel stack">
-            <p>Os jogos destas contas contam como “já temos” e somem das sugestões. Cada pessoa pode ligar a sua no perfil, ou você adiciona aqui, até de quem não usa o site.</p>
+            <p>Os jogos destas contas contam como “já temos” e somem das sugestões. Cada pessoa pode ligar a sua no perfil, ou você adiciona aqui e escolhe de quem é.</p>
             <SteamLink admin />
           </div>
           {steam.map((s) => {
@@ -89,6 +90,7 @@ export default async function Admin() {
                   </p>
                 </div>
                 <div className="hero-row">
+                  <AccountOwner key={s.user_id ?? "livre"} id={s.id} owner={s.user_id} people={members.filter((m) => m.id === s.user_id || !steam.some((x) => x.user_id === m.id)).map(({ id, username }) => ({ id, username }))} />
                   <ConfirmButton label="Atualizar" url="/api/admin/steam" method="PATCH" body={{ id: s.id }} done="Biblioteca atualizada" />
                   <ConfirmButton label="Tirar" color="error" url="/api/admin/steam" method="DELETE" body={{ id: s.id }} done="Conta retirada"
                     confirm={{ title: `Tirar ${s.name || "esta conta"}?`, text: "Os jogos que só ela tem saem da biblioteca da família." }} />

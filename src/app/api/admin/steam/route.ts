@@ -14,6 +14,29 @@ export async function POST(req: Request) {
   }
 }
 
+/** Diz de quem do site é a conta (userId nulo: de alguém que não usa o site). */
+export async function PUT(req: Request) {
+  try {
+    await requireAdmin();
+    const body = await readJson(req);
+    const id = asUuid(body.id);
+    const userId = body.userId === null ? null : asUuid(body.userId);
+    if (userId) {
+      const [person, other] = await Promise.all([
+        db().from("users").select("id").eq("id", userId).eq("approved", true).maybeSingle().then(must),
+        db().from("steam_accounts").select("id").eq("user_id", userId).neq("id", id).maybeSingle().then(must),
+      ]);
+      if (!person) throw new ApiError(404, "Pessoa não encontrada");
+      if (other) throw new ApiError(409, "Essa pessoa já tem uma conta da Steam ligada");
+    }
+    const row = must(await db().from("steam_accounts").update({ user_id: userId }).eq("id", id).select("id").maybeSingle());
+    if (!row) throw new ApiError(404, "Conta não encontrada");
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    return fail(err);
+  }
+}
+
 export async function PATCH(req: Request) {
   try {
     const admin = await requireAdmin();
