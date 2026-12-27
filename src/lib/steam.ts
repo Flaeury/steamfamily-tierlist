@@ -125,20 +125,29 @@ function check(item: StoreItem): Checked {
 
 type ItemsResponse = { response: { store_items?: StoreItem[] } };
 
+/** Roda até 6 pedidos por vez, para uma biblioteca grande não virar uma rajada na Steam. */
+async function settle<T>(jobs: (() => Promise<T>)[]): Promise<PromiseSettledResult<T>[]> {
+  const out: PromiseSettledResult<T>[] = [];
+  for (let i = 0; i < jobs.length; i += 6) out.push(...(await Promise.allSettled(jobs.slice(i, i + 6).map((job) => job()))));
+  return out;
+}
+
 /** Detalhes de vários jogos, na ordem pedida, com o resultado do filtro de cada um. */
-export async function getChecked(appids: number[], options: { revalidate?: number; screenshots?: boolean } = {}) {
+export async function getChecked(appids: number[], options: { revalidate?: number; screenshots?: boolean; light?: boolean } = {}) {
   const ids = [...new Set(appids)];
   // Lotes em ordem fixa: o mesmo conjunto de jogos reaproveita o mesmo cache.
   const sorted = [...ids].sort((a, b) => a - b);
+  const size = options.light ? 80 : 40;
   const batches: number[][] = [];
-  for (let i = 0; i < sorted.length; i += 40) batches.push(sorted.slice(i, i + 40));
-  const results = await Promise.allSettled(
-    batches.map((batch) =>
+  for (let i = 0; i < sorted.length; i += size) batches.push(sorted.slice(i, i + size));
+  const request = options.light ? { include_assets: true } : options.screenshots ? { ...BASE_REQUEST, include_screenshots: true } : BASE_REQUEST;
+  const results = await settle(
+    batches.map((batch) => () =>
       getJson<ItemsResponse>(
         endpoint("IStoreBrowseService/GetItems/v1/", {
           ids: batch.map((appid) => ({ appid })),
           context: CONTEXT,
-          data_request: options.screenshots ? { ...BASE_REQUEST, include_screenshots: true } : BASE_REQUEST,
+          data_request: request,
         }),
         options.revalidate ?? 30 * MINUTE,
       ),

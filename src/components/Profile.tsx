@@ -41,9 +41,7 @@ export default function Profile({ user }: { user: CurrentUser }) {
   }
 
   return (
-    <div style={{ maxWidth: 560 }}>
-      <div className="page-head"><h1>Meu perfil</h1></div>
-      <div className="stack">
+    <div className="stack">
         <div className="panel hero-row">
           <span style={{ zoom: 2 }}><Face person={user} big /></span>
           <Button component="label" variant="outlined" loading={busy === "avatar"}>
@@ -70,7 +68,6 @@ export default function Profile({ user }: { user: CurrentUser }) {
           <TextField label="Senha nova" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} helperText="Pelo menos 8 caracteres" slotProps={{ htmlInput: { minLength: 8 } }} required />
           <Button type="submit" variant="contained" loading={busy === "pass"}>Trocar senha</Button>
         </form>
-      </div>
     </div>
   );
 }

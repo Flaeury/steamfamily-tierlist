@@ -107,6 +107,7 @@ export default async function GamePage({ params }: Props) {
   // Jogo que a família tem mas saiu da loja: mostra só o nome, sem quebrar.
   const game = item?.game ?? bare(appid, f.games.get(appid)?.name ?? "Jogo");
   const card = toCard(f, user.id, game);
+  const steamOwners = f.steamOwners.get(appid);
   const voters = f.votes.filter((v) => v.appid === appid).sort((a, b) => b.weight - a.weight);
 
   return (
@@ -118,13 +119,14 @@ export default async function GamePage({ params }: Props) {
         </div>
         <aside className="side">
           <div className="panel stack">
-            <Art srcs={[game.header]} name={game.name} eager />
+            <div className="side-cover"><Art srcs={[game.header]} name={game.name} eager /></div>
             {owned ? <VoteButton appid={appid} name={game.name} myVote={card.myVote} owned /> : <VoteButton appid={appid} name={game.name} myVote={card.myVote} owned={false} layout="segmented" />}
             {!owned && voters.length > 0 && (
               <div className="voters">
                 {voters.map((v) => <div key={v.user_id}><Face person={f.members.get(v.user_id) ?? null} /><span>{f.members.get(v.user_id)?.username}</span><span>{voteLabel(v.weight)}</span></div>)}
               </div>
             )}
+            {steamOwners ? <p className="small muted">Na conta Steam de {steamOwners.join(", ")}</p> : (
             <ConfirmButton
               fullWidth variant="outlined" color={owned ? "error" : "primary"} label={owned ? "Tirar da biblioteca" : "A família já tem"}
               url="/api/library" method="PUT" body={{ appid, owned: !owned }} done={owned ? "Tirado da biblioteca" : "Agora está na biblioteca da família"}
@@ -132,6 +134,7 @@ export default async function GamePage({ params }: Props) {
                 ? { title: `Tirar ${game.name} da biblioteca?`, text: "O jogo volta a poder receber votos e aparecer nas sugestões." }
                 : { title: `A família já tem ${game.name}?`, text: "Ele sai do ranking e vai para a biblioteca. Dá para desfazer depois." }}
             />
+            )}
           </div>
           <div className="panel stack">
             <h2>Preços</h2>

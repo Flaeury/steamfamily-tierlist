@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { db, must } from "./db";
+import { after } from "next/server";
+import { isStale, syncStale } from "./steam-accounts";
 import { getChecked, queryStore, similarIds, type Checked } from "./steam";
 import type { CardData, Game, Person, Weight } from "./types";
 
@@ -20,21 +22,35 @@ async function all<T>(page: (from: number, to: number) => PromiseLike<Page<T>>):
 }
 
 /** Tudo que a família marcou. Lido uma vez por página. */
+export interface SteamAccount { id: string; user_id: string | null; name: string; appids: number[]; top_played: number[]; checked_at: string | null }
+
 export const family = cache(async () => {
-  const [votes, games, blocked, allowed, users] = await Promise.all([
+  const [votes, games, blocked, allowed, users, accounts] = await Promise.all([
     all<Vote>((a, b) => db().from("likes").select("appid, user_id, weight").order("appid").order("user_id").range(a, b)),
     all<GameRow>((a, b) => db().from("games").select("appid, name, purchased, purchased_at").order("appid").range(a, b)),
     all<{ appid: number }>((a, b) => db().from("blocked_games").select("appid").order("appid").range(a, b)),
     all<{ appid: number }>((a, b) => db().from("allowed_games").select("appid").order("appid").range(a, b)),
     all<Person & { approved: boolean }>((a, b) => db().from("users").select("id, username, avatar_url, approved").order("id").range(a, b)),
+    all<SteamAccount>((a, b) => db().from("steam_accounts").select("id, user_id, name, appids, top_played, checked_at").order("id").range(a, b)),
   ]);
   const members = new Map(users.filter((u) => u.approved).map((u) => [u.id, { id: u.id, username: u.username, avatar_url: u.avatar_url }]));
+  // Biblioteca da Steam de cada um. Quem perdeu o acesso ao site deixa de contar.
+  const libraries = accounts.filter((a) => !a.user_id || members.has(a.user_id));
+  const steamOwners = new Map<number, string[]>();
+  for (const lib of libraries) {
+    const label = (lib.user_id && members.get(lib.user_id)?.username) || lib.name || "alguém da família";
+    for (const id of lib.appids) steamOwners.set(id, [...(steamOwners.get(id) ?? []), label]);
+  }
+  // Atualiza as bibliotecas vencidas depois de responder, sem atrasar a página.
+  if (accounts.some((a) => isStale(a.checked_at))) after(syncStale);
   return {
     members,
+    libraries,
+    steamOwners,
     // voto de quem perdeu o acesso não conta mais
     votes: votes.filter((v) => members.has(v.user_id)),
     games: new Map(games.map((g) => [g.appid, g])),
-    owned: new Set(games.filter((g) => g.purchased).map((g) => g.appid)),
+    owned: new Set([...games.filter((g) => g.purchased).map((g) => g.appid), ...steamOwners.keys()]),
     blocked: new Set(blocked.map((g) => g.appid)),
     allowed: new Set(allowed.map((g) => g.appid)),
   };
@@ -108,6 +124,9 @@ export async function recommendations(userId: string, count = 36): Promise<{ car
   const seeds = new Map<number, number>();
   for (const v of f.votes) if (v.user_id === userId) seeds.set(v.appid, v.weight);
   for (const r of liked) seeds.set(r.appid, Math.max(seeds.get(r.appid) ?? 0, r.rating * 0.6));
+  // Os mais jogados da pessoa na Steam também dizem do que ela gosta.
+  const played = f.libraries.find((l) => l.user_id === userId)?.top_played ?? [];
+  played.slice(0, 4).forEach((id, i) => seeds.set(id, Math.max(seeds.get(id) ?? 0, 2.2 - i * 0.2)));
   const personal = seeds.size > 0;
   if (!personal) {
     // Ninguém votou ainda: usa os jogos que a família comprou por último.
@@ -143,7 +162,8 @@ export async function recommendations(userId: string, count = 36): Promise<{ car
   const cards = picks.flatMap(([id, info]) => {
     const c = checked.get(id);
     if (!c || !canShow(f, c)) return [];
-    const seed = checked.get(info.from)?.game.name ?? f.games.get(info.from)?.name;
+    const origin = checked.get(info.from);
+    const seed = origin && canShow(f, origin) ? origin.game.name : undefined;
     return [toCard(f, userId, c.game, seed ? `Parecido com ${seed}` : undefined)];
   });
   return { cards: cards.slice(0, count), personal };

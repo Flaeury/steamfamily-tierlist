@@ -6,7 +6,7 @@ import { createSession } from "@/lib/session";
 
 export async function POST(req: Request) {
   try {
-    const me = await requireUser();
+    const me = await requireUser({ allowTemp: true });
     await limit("password", me.id, 8, 3600);
     const { current, next } = await readJson(req);
     const password = asPassword(next);
@@ -14,9 +14,10 @@ export async function POST(req: Request) {
     if (typeof current !== "string" || !(await bcrypt.compare(current, row.password_hash))) {
       throw new ApiError(403, "A senha atual não confere");
     }
+    if (current === password) throw new ApiError(400, "A senha nova precisa ser diferente da atual");
     // Aumentar a versão derruba as sessões abertas em outros aparelhos.
     const version = row.session_version + 1;
-    must(await db().from("users").update({ password_hash: await bcrypt.hash(password, 11), session_version: version }).eq("id", me.id));
+    must(await db().from("users").update({ password_hash: await bcrypt.hash(password, 11), session_version: version, temp_password_until: null }).eq("id", me.id));
     await createSession(me.id, version);
     return NextResponse.json({ success: true });
   } catch (err) {

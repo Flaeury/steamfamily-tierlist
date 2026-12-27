@@ -60,9 +60,10 @@ export async function limit(scope: string, id: string, max: number, seconds: num
   if (!allowed) throw new ApiError(429, "Muitas tentativas seguidas. Espere um pouco e tente de novo.");
 }
 
-export async function requireUser(): Promise<CurrentUser> {
+export async function requireUser(options: { allowTemp?: boolean } = {}): Promise<CurrentUser> {
   const user = await getUser();
   if (!user) throw new ApiError(401, "Entre na sua conta primeiro");
+  if (user.must_change && !options.allowTemp) throw new ApiError(403, "Crie sua senha nova antes de continuar");
   return user;
 }
 

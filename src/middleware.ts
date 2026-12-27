@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-const PUBLIC_PAGES = new Set(["/login", "/register"]);
-const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/register", "/api/auth/logout"]);
+const PUBLIC_PAGES = new Set(["/login", "/register", "/esqueci"]);
+const PUBLIC_API = new Set(["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/auth/reset"]);
 
 // Primeira barreira contra rajadas, antes de chegar no banco. Cada instância tem
 // a sua contagem; os limites que valem para todas ficam em lib/http.ts.

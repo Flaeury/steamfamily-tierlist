@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import AllowForm from "@/components/AllowForm";
 import ConfirmButton from "@/components/ConfirmButton";
 import Face from "@/components/Face";
+import ResetPassword from "@/components/ResetPassword";
+import SteamLink from "@/components/SteamLink";
 import { db, must } from "@/lib/db";
-import { shortDate } from "@/lib/format";
+import { dateTime, plural, shortDate } from "@/lib/format";
 import { requirePageUser } from "@/lib/session";
 import type { Person } from "@/lib/types";
 
@@ -15,10 +17,11 @@ interface Row extends Person { approved: boolean; is_admin: boolean; created_at:
 export default async function Admin() {
   const user = await requirePageUser();
   if (!user.is_admin) notFound();
-  const [users, blocked, allowed] = await Promise.all([
+  const [users, blocked, allowed, steam] = await Promise.all([
     db().from("users").select("id, username, avatar_url, approved, is_admin, created_at").order("created_at", { ascending: false }).then((r) => must(r) as Row[]),
     db().from("blocked_games").select("appid, name").order("name").then((r) => must(r) as { appid: number; name: string }[]),
     db().from("allowed_games").select("appid, name").order("name").then((r) => must(r) as { appid: number; name: string }[]),
+    db().from("steam_accounts").select("id, user_id, name, appids, status, synced_at").order("created_at").then((r) => must(r) as { id: string; user_id: string | null; name: string; appids: number[]; status: string; synced_at: string | null }[]),
   ]);
   const pending = users.filter((u) => !u.approved);
   const members = users.filter((u) => u.approved);
@@ -59,11 +62,40 @@ export default async function Admin() {
         <div className="section-head"><h2>Quem está na família</h2></div>
         <div className="stack">
           {members.map((u) => row(u, !u.is_admin && <>
+            <ResetPassword userId={u.id} username={u.username} />
             <ConfirmButton label="Suspender" color="warning" url="/api/admin/users" method="PATCH" body={{ userId: u.id, approved: false }} done={`${u.username} foi suspenso`}
               confirm={{ title: `Suspender ${u.username}?`, text: "A pessoa sai do site na hora e volta para a fila de aprovação. Os votos param de contar, mas nada é apagado." }} />
             <ConfirmButton label="Remover" color="error" url="/api/admin/users" method="DELETE" body={{ userId: u.id }} done="Conta removida"
               confirm={{ title: `Remover ${u.username}?`, text: "A conta, os votos, as avaliações e as mensagens são apagados de vez. Não dá para desfazer." }} />
           </>))}
+        </div>
+      </section>
+      <section className="section">
+        <div className="section-head"><h2>Contas Steam da família</h2></div>
+        <div className="stack">
+          <div className="panel stack">
+            <p>Os jogos destas contas contam como “já temos” e somem das sugestões. Cada pessoa pode ligar a sua no perfil, ou você adiciona aqui, até de quem não usa o site.</p>
+            <SteamLink admin />
+          </div>
+          {steam.map((s) => {
+            const owner = users.find((u) => u.id === s.user_id);
+            return (
+              <div key={s.id} className="panel hero-row">
+                <div style={{ flex: "1 1 200px" }}>
+                  <b>{s.name || "Conta da Steam"}</b>{owner && <span className="muted"> de {owner.username}</span>}
+                  <p className={`small ${s.status === "ok" ? "muted" : "mid"}`}>
+                    {s.status === "privada" ? "Jogos privados: a pessoa precisa deixar “Detalhes dos jogos” como Público" : s.status === "erro" ? "A Steam não respondeu na última vez" : plural(s.appids.length, "jogo", "jogos")}
+                    {s.synced_at && `, atualizado em ${dateTime(s.synced_at)}`}
+                  </p>
+                </div>
+                <div className="hero-row">
+                  <ConfirmButton label="Atualizar" url="/api/admin/steam" method="PATCH" body={{ id: s.id }} done="Biblioteca atualizada" />
+                  <ConfirmButton label="Tirar" color="error" url="/api/admin/steam" method="DELETE" body={{ id: s.id }} done="Conta retirada"
+                    confirm={{ title: `Tirar ${s.name || "esta conta"}?`, text: "Os jogos que só ela tem saem da biblioteca da família." }} />
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
       <section className="section">

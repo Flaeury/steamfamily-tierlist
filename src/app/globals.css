@@ -34,7 +34,7 @@ main.wrap { padding-top: 22px; padding-bottom: 110px; }
 .small { font-size: 14px; }
 .section { margin-top: 36px; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.section-head a { color: var(--blue); font-size: 15px; white-space: nowrap; }
+.section-head a { color: var(--blue); font-size: 15px; white-space: nowrap; padding: 10px 0 10px 14px; margin: -10px 0; }
 .section-head a:hover { text-decoration: underline; }
 .page-head { margin-bottom: 20px; display: grid; gap: 6px; }
 .panel { background: var(--panel); border-radius: 4px; padding: 18px; }
@@ -43,7 +43,7 @@ main.wrap { padding-top: 22px; padding-bottom: 110px; }
 /* Topo */
 .top { position: sticky; top: 0; z-index: 20; background: var(--deep); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); }
 .top-in { display: flex; align-items: center; gap: 18px; height: 64px; }
-.logo { display: flex; align-items: center; gap: 10px; font-family: var(--cond); font-weight: 600; font-size: 21px; white-space: nowrap; color: #fff; }
+.logo { min-height: 44px; display: flex; align-items: center; gap: 10px; font-family: var(--cond); font-weight: 600; font-size: 21px; white-space: nowrap; color: #fff; }
 .nav { display: flex; gap: 2px; }
 .nav a { padding: 10px 11px; font-weight: 500; color: #b8c6d3; border-bottom: 3px solid transparent; line-height: 1.3; }
 .nav a:hover { color: #fff; }
@@ -156,7 +156,7 @@ main.wrap { padding-top: 22px; padding-bottom: 110px; }
 .board-mid > a { font-weight: 600; font-size: 17px; line-height: 1.2; }
 .board-mid > a:hover { color: var(--blue); }
 .board-price { display: grid; justify-items: end; gap: 5px; }
-.deal { font-size: 13px; color: var(--green); }
+.deal { font-size: 13px; color: var(--green); padding: 8px 0; margin: -4px 0 -8px; }
 .deal:hover { text-decoration: underline; }
 
 /* Página do jogo */
@@ -224,7 +224,14 @@ main.wrap { padding-top: 22px; padding-bottom: 110px; }
 .shelf a:hover { outline: 2px solid var(--blue); }
 .shelf .art { aspect-ratio: 2 / 3; }
 
+.profile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.tag-on { font: 600 13px Barlow, sans-serif; background: #1f4560; color: #8fd4ff; padding: 3px 8px; border-radius: 3px; vertical-align: middle; }
+.secret { font-family: ui-monospace, Menlo, Consolas, monospace; background: #0f1822; border-radius: 3px; padding: 12px; overflow-wrap: anywhere; user-select: all; }
+.secret.big { font-size: 22px; text-align: center; letter-spacing: 0.04em; }
+.tap { display: inline-block; color: var(--blue); padding: 10px 0; cursor: pointer; }
+
 /* Entrada */
+.gate-links { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .gate { min-height: 100dvh; display: grid; place-items: center; padding: 28px 16px; }
 .gate-box { width: 100%; max-width: 860px; display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border-radius: 6px; overflow: hidden; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45); }
 .gate-box.single { max-width: 430px; grid-template-columns: 1fr; }
@@ -244,7 +251,9 @@ main.wrap { padding-top: 22px; padding-bottom: 110px; }
   .bottom a { display: grid; justify-items: center; gap: 2px; padding: 9px 2px 8px; font-size: 12px; font-weight: 500; color: #a9bac8; }
   .bottom a[aria-current="page"] { color: var(--blue); }
   .game { grid-template: "media" "side" "talk" / minmax(0, 1fr); }
-  .side { margin-top: 14px; }
+  .side { margin-top: 14px; grid-template-columns: 1fr 1fr; align-items: start; }
+  .side > :last-child { grid-column: 1 / -1; }
+  .side-cover { display: none; }
   .hero { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
@@ -264,6 +273,8 @@ main.wrap { padding-top: 22px; padding-bottom: 110px; }
   .row-game .pos, .row-game .art { grid-row: 1 / 3; }
   .row-game .price { grid-column: 3; justify-self: start; }
   .hero-info { padding: 16px; }
+  .side { grid-template-columns: minmax(0, 1fr); }
+  .profile { grid-template-columns: minmax(0, 1fr); }
   .hero-info h1 { font-size: 32px; }
   .tier { grid-template-columns: 58px 1fr; min-height: 84px; }
   .tier-tag b { font-size: 34px; }

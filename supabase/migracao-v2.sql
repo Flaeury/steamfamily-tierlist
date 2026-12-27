@@ -86,7 +86,29 @@ do $$ begin
   grant execute on function public.hit_rate_limit(text, integer, integer) to service_role;
 exception when undefined_object then null; end $$;
 
--- 5. Tranca as tabelas --------------------------------------------------------
+-- 5. Senha provisória, autenticador e bibliotecas da Steam ---------------------
+-- Preenchida quando a admin gera uma senha: vale até essa hora e obriga a trocar.
+alter table public.users add column if not exists temp_password_until timestamptz;
+-- Segredo do autenticador, guardado cifrado. Só vale depois de confirmado.
+alter table public.users add column if not exists totp_secret text;
+alter table public.users add column if not exists totp_enabled boolean not null default false;
+alter table public.users add column if not exists totp_last_step bigint not null default 0;
+
+create table if not exists public.steam_accounts (
+  id uuid primary key default gen_random_uuid(),
+  steam_id text not null unique,
+  user_id uuid unique references public.users(id) on delete cascade,
+  name text not null default '',
+  appids bigint[] not null default '{}',
+  top_played bigint[] not null default '{}',
+  games jsonb not null default '[]',
+  status text not null default 'nova' check (status in ('nova', 'ok', 'privada', 'erro')),
+  synced_at timestamptz,
+  checked_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- 6. Tranca as tabelas --------------------------------------------------------
 -- Com RLS ligado e sem políticas, só o servidor do site (service_role) lê e
 -- escreve. A chave pública do Supabase deixa de enxergar qualquer coisa.
 alter table public.users enable row level security;
@@ -97,17 +119,23 @@ alter table public.reviews enable row level security;
 alter table public.posts enable row level security;
 alter table public.allowed_games enable row level security;
 alter table public.rate_limits enable row level security;
+alter table public.steam_accounts enable row level security;
+do $$ begin
+  grant select, insert, update, delete on public.reviews, public.posts, public.allowed_games, public.rate_limits, public.steam_accounts to service_role;
+  revoke all on public.users, public.games, public.likes, public.blocked_games, public.reviews, public.posts,
+    public.allowed_games, public.rate_limits, public.steam_accounts from anon, authenticated;
+exception when undefined_object then null; end $$;
 
 commit;
 
--- 6. Nome de usuário único sem diferenciar maiúsculas ---------------------------
+-- 7. Nome de usuário único sem diferenciar maiúsculas ---------------------------
 do $$ begin
   create unique index if not exists users_username_lower_idx on public.users (lower(username));
 exception when unique_violation then
   raise notice 'Existem nomes que só mudam em maiúsculas/minúsculas; índice não criado.';
 end $$;
 
--- 7. Pasta dos avatares ---------------------------------------------------------
+-- 8. Pasta dos avatares ---------------------------------------------------------
 do $$ begin
   insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true)
   on conflict (id) do nothing;

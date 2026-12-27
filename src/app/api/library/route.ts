@@ -14,6 +14,8 @@ export async function PUT(req: Request) {
     await limit("library", user.id, 40, 60);
 
     if (!body.owned) {
+      const owners = (await family()).steamOwners.get(appid);
+      if (owners) throw new ApiError(409, `Esse jogo está na conta Steam de ${owners.join(", ")}`);
       must(await db().from("games").update({ purchased: false, purchased_by: null, purchased_at: null }).eq("appid", appid));
       return NextResponse.json({ success: true });
     }
