@@ -2,6 +2,7 @@ import Link from "next/link";
 import { plural } from "@/lib/format";
 import type { CardData } from "@/lib/types";
 import Art from "./Art";
+import Face from "./Face";
 import PriceTag from "./PriceTag";
 import VoteButton from "./VoteButton";
 
@@ -16,6 +17,12 @@ export default function GameCard({ data }: { data: CardData }) {
         <div>
           <Link className="card-name" href={`/jogo/${game.appid}`} prefetch={false} title={game.name}>{game.name}</Link>
           {data.reason && <p className="why" title={data.reason}>{data.reason}</p>}
+          {data.wishers && (
+            <p className="wishers" title={data.wishers.map((p) => p.username).join(", ")}>
+              <span className="faces">{data.wishers.slice(0, 6).map((p) => <Link key={p.id} href={`/pessoa/${p.id}`} prefetch={false} aria-label={p.username}><Face person={p} /></Link>)}</span>
+              {plural(data.wishers.length, "pessoa quer", "pessoas querem")}
+            </p>
+          )}
           <p className="score-line">
             {game.review ? <span className={reviewTone(game.review.pct)}>{game.review.pct}% positivas</span> : "Sem avaliações"}
             {data.votes > 0 && ` · ${plural(data.votes, "voto", "votos")}`}

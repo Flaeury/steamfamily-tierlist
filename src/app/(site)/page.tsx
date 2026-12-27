@@ -71,7 +71,7 @@ async function OnSale({ userId }: { userId: string }) {
 }
 
 async function Shared({ userId }: { userId: string }) {
-  const cards = await sharedWishlist(userId);
+  const { cards } = await sharedWishlist(userId);
   if (!cards.length) return <p className="muted">Nenhum jogo em comum por enquanto. Quando duas pessoas da família tiverem o mesmo jogo na wishlist da Steam, ele aparece aqui.</p>;
   return <CardGrid items={cards.slice(0, 8)} />;
 }

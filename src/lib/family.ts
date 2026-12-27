@@ -182,20 +182,24 @@ export async function recommendations(userId: string, count = 36): Promise<{ car
   return { cards: cards.slice(0, count), personal };
 }
 
-const list = new Intl.ListFormat("pt-BR", { type: "conjunction" });
-
 /** Jogos que estão na lista de desejos de duas pessoas ou mais e que a família ainda não tem. */
-export const sharedWishlist = cache(async (userId: string): Promise<CardData[]> => {
+export const sharedWishlist = cache(async (userId: string): Promise<{ cards: CardData[]; people: number }> => {
   const f = await family();
+  // Só conta quem tem wishlist visível: uma lista privada impediria o "todo mundo quer" para sempre.
+  const people = f.libraries.filter((l) => l.wishlist.length > 0).length;
   const place = (id: number) => f.libraries.reduce((sum, l) => { const i = l.wishlist.indexOf(id); return i < 0 ? sum : sum + i / l.wishlist.length; }, 0);
-  const ids = [...f.wishers]
-    .filter(([id, who]) => who.length > 1 && !f.owned.has(id) && !f.blocked.has(id))
+  const fans = new Map<number, Person[]>();
+  for (const { id, username, avatar_url, steam } of f.people)
+    for (const game of steam?.wishlist ?? []) fans.set(game, [...(fans.get(game) ?? []), { id, username, avatar_url }]);
+  const ids = [...fans]
+    .filter(([id, who]) => who.length > 1 && who.length / people >= 0.25 && !f.owned.has(id) && !f.blocked.has(id))
     .map(([id, who]) => ({ id, who, place: place(id) / who.length }))
     .sort((a, b) => b.who.length - a.who.length || a.place - b.place)
-    .slice(0, 200);
+    .slice(0, 400);
   const checked = await getChecked(ids.map((i) => i.id));
-  return ids.flatMap(({ id, who }) => {
+  const cards = ids.flatMap(({ id, who }) => {
     const c = checked.get(id);
-    return c && canShow(f, c) ? [toCard(f, userId, c.game, `Na lista de ${list.format(who)}`)] : [];
+    return c && canShow(f, c) ? [{ ...toCard(f, userId, c.game), wishers: who }] : [];
   }).filter((c) => c.myVote !== -1);
+  return { cards, people };
 });

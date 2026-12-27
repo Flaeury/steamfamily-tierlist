@@ -1,4 +1,4 @@
-# Próxima Fase
+# TierList
 
 Site fechado onde a nossa família Steam vota nos próximos jogos, compara preços e conversa sobre cada um.
 

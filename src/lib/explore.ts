@@ -13,7 +13,7 @@ const wanted = (c: CardData) => !c.owned && c.myVote !== -1;
 export async function explore(userId: string, tab: string, genre: string, start = 0): Promise<ExplorePage> {
   const tag = GENRES.find((g) => g.key === genre)?.tag;
   if (tab === "wishlist") {
-    const cards = await sharedWishlist(userId);
+    const { cards } = await sharedWishlist(userId);
     return { items: tag ? cards.filter((c) => c.game.tags.includes(tag)) : cards, next: null };
   }
   if (!tag && tab === "voce") {
