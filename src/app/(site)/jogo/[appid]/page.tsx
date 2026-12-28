@@ -112,7 +112,7 @@ export default async function GamePage({ params }: Props) {
   const game = item?.game ?? bare(appid, f.games.get(appid)?.name ?? "Jogo");
   const card = toCard(f, user.id, game);
   const steamOwners = f.steamOwners.get(appid);
-  const wishers = f.wishers.get(appid);
+  const wishers = f.fans.get(appid);
   const voters = f.votes.filter((v) => v.appid === appid).sort((a, b) => b.weight - a.weight);
 
   return (
@@ -132,7 +132,12 @@ export default async function GamePage({ params }: Props) {
               </div>
             )}
             <ShareGame appid={appid} name={game.name} />
-            {wishers && <p className="small muted">Na wishlist de {wishers.join(", ")}</p>}
+            {wishers && (
+              <p className="wishers">
+                <span className="faces">{wishers.map((p) => <Link key={p.id} href={`/pessoa/${p.id}`} aria-label={p.username}><Face person={p} /></Link>)}</span>
+                Na wishlist
+              </p>
+            )}
             {steamOwners ? <p className="small muted">Na conta Steam de {steamOwners.join(", ")}{item && !game.shareable && ". Este jogo não entra no compartilhamento familiar: só joga quem comprou."}</p> : (
             <ConfirmButton
               fullWidth variant="outlined" color={owned ? "error" : "primary"} label={owned ? "Tirar da biblioteca" : "A família já tem"}

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { addMessage, chatPage, chatVersion } from "@/lib/chat";
+import { ranking } from "@/lib/family";
 import { assertGame } from "@/lib/guards";
 import { ApiError, asAppid, asText, asUuid, fail, limit, readJson, requireUser } from "@/lib/http";
 
@@ -7,7 +8,10 @@ export async function GET(req: Request) {
   try {
     const user = await requireUser();
     const p = new URL(req.url).searchParams;
-    if (p.has("aviso")) return NextResponse.json({ last: (await chatVersion()).last });
+    if (p.has("sugestoes")) {
+      const top = (await ranking(user.id)).slice(0, 12);
+      return NextResponse.json({ items: top.map(({ game, myVote, votes, owned }) => ({ game, myVote, votes, owned })) });
+    }
     const before = p.get("antes");
     if (before) {
       if (Number.isNaN(Date.parse(before))) throw new ApiError(400, "Data inválida");

@@ -46,7 +46,7 @@ export interface FamilyInfo {
 export interface CardData extends FamilyInfo {
   game: Game;
   reason?: string;
-  /** Quem tem o jogo na wishlist (só na wishlist compartilhada). */
+  /** Quem tem o jogo na wishlist. */
   wishers?: Person[];
 }
 

@@ -14,6 +14,7 @@ import { chatDay, chatTime } from "@/lib/format";
 import { isSticker, stickerLabel, STICKERS } from "@/lib/stickers";
 import type { CardData, ChatMessage, ChatPage, Sticker as FamilySticker } from "@/lib/types";
 import { send } from "./api";
+import { chatStore, newest, remember } from "./chat-store";
 import Art from "./Art";
 import Face from "./Face";
 import GamePicker from "./GamePicker";
@@ -50,12 +51,15 @@ async function toSticker(file: File): Promise<Blob> {
   return blob;
 }
 
-interface Props { first: ChatPage; me: { id: string; is_admin: boolean }; stickers: FamilySticker[]; suggestions: CardData[] }
+interface Props { first: ChatPage; me: { id: string; is_admin: boolean }; stickers: FamilySticker[]; /** Só para mostrar enquanto a página de verdade chega. */ preview?: boolean }
 
-export default function Chat({ first, me, stickers, suggestions }: Props) {
-  const [messages, setMessages] = useState(first.messages);
-  const [more, setMore] = useState(first.more);
+export default function Chat({ first, me, stickers, preview = false }: Props) {
+  const [initial] = useState(() => newest(first));
+  const [messages, setMessages] = useState(initial.messages);
+  const [more, setMore] = useState(initial.more);
   const [text, setText] = useState("");
+  // O rascunho volta quando a pessoa sai e entra de novo.
+  useEffect(() => { if (chatStore.draft) setText(chatStore.draft); }, []);
   const [reply, setReply] = useState<ChatMessage | null>(null);
   const [game, setGame] = useState<CardData | null>(null);
   const [panel, setPanel] = useState<"figurinhas" | "jogos" | null>(null);
@@ -67,7 +71,8 @@ export default function Chat({ first, me, stickers, suggestions }: Props) {
   const [offline, setOffline] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const version = useRef(first.version);
+  const version = useRef(initial.version);
+  const changes = useRef(0); // conta o que a própria pessoa mandou ou apagou
   const pinned = useRef(true); // está no fim da conversa?
   const keep = useRef<number | null>(null); // altura antes de carregar as antigas
   const toast = useToast();
@@ -82,17 +87,20 @@ export default function Chat({ first, me, stickers, suggestions }: Props) {
   }, []);
 
   const refresh = useCallback(async () => {
+    const before = changes.current;
     const res = await fetch(`/api/chat?versao=${encodeURIComponent(version.current)}`);
     if (res.status === 401) return window.location.assign("/login?sair=1");
     if (!res.ok) throw new Error();
     const data = await res.json();
-    if (data.same) return false;
+    // Mandou ou apagou algo enquanto a resposta vinha? Ela já nasceu velha: a próxima traz tudo.
+    if (data.same || before !== changes.current) return false;
     merge(data);
     return true;
   }, [merge]);
 
   // Procura mensagens novas: a cada 4 s com a aba aberta, mais devagar quando a conversa esfria.
   useEffect(() => {
+    if (preview) return;
     let timer: ReturnType<typeof setTimeout>;
     let quiet = 0;
     let alive = true;
@@ -108,11 +116,13 @@ export default function Chat({ first, me, stickers, suggestions }: Props) {
       }
       if (alive) timer = setTimeout(loop, quiet > 45 ? 15_000 : 4_000);
     };
-    timer = setTimeout(loop, 4_000);
+    loop(); // ao entrar, confere na hora
     const wake = () => { if (!document.hidden) { quiet = 0; clearTimeout(timer); loop(); } };
     document.addEventListener("visibilitychange", wake);
-    return () => { alive = false; clearTimeout(timer); document.removeEventListener("visibilitychange", wake); };
-  }, [refresh]);
+    window.addEventListener("pageshow", wake); // voltou pelo botão do navegador
+    return () => { alive = false; clearTimeout(timer); document.removeEventListener("visibilitychange", wake); window.removeEventListener("pageshow", wake); };
+  }, [refresh, preview]);
+  useEffect(() => { if (!preview) remember({ version: version.current, more, messages }); }, [messages, more, preview]);
 
   const last = messages[messages.length - 1];
   useLayoutEffect(() => {
@@ -161,6 +171,7 @@ export default function Chat({ first, me, stickers, suggestions }: Props) {
     setBusy(true);
     try {
       const { message } = await send("/api/chat", "POST", { ...content, replyTo: reply?.id });
+      changes.current += 1;
       pinned.current = true;
       setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
       setReply(null);
@@ -176,9 +187,10 @@ export default function Chat({ first, me, stickers, suggestions }: Props) {
   async function submit(e?: React.FormEvent) {
     e?.preventDefault();
     const body = text.trim();
-    if (busy || (!body && !game)) return;
+    if (preview || busy || (!body && !game)) return;
     if (await post({ body, appid: game?.game.appid })) {
       setText("");
+      chatStore.draft = "";
       setGame(null);
       setPanel(null);
     }
@@ -210,6 +222,7 @@ export default function Chat({ first, me, stickers, suggestions }: Props) {
     setRemoving(null);
     try {
       await send(`/api/chat/${id}`, "DELETE");
+      changes.current += 1;
       setMessages((prev) => prev.filter((m) => m.id !== id));
     } catch (err) {
       toast((err as Error).message, "error");
@@ -301,15 +314,15 @@ export default function Chat({ first, me, stickers, suggestions }: Props) {
           </div>
         </div>
       )}
-      {panel === "jogos" && <div className="chat-panel"><GamePicker suggestions={suggestions} onPick={(c) => { setGame(c); setPanel(null); input.current?.focus(); }} /></div>}
+      {panel === "jogos" && <div className="chat-panel"><GamePicker onPick={(c) => { setGame(c); setPanel(null); input.current?.focus(); }} /></div>}
       <form className="chat-box" onSubmit={submit}>
         {reply && <div className="chat-with"><ReplyIcon /><div><b>{reply.author?.username ?? "Ex-membro"}</b><span>{label(reply)}</span></div><button type="button" onClick={() => setReply(null)} aria-label="Cancelar resposta"><CloseIcon /></button></div>}
         {game && <div className="chat-with"><Art srcs={[game.game.header]} name={game.game.name} /><div><b>{game.game.name}</b><span>Escreva algo junto, se quiser</span></div><button type="button" onClick={() => setGame(null)} aria-label="Tirar o jogo"><CloseIcon /></button></div>}
         <div className="chat-row">
           <button type="button" className="round" data-c="figurinha" aria-pressed={panel === "figurinhas"} onClick={() => setPanel(panel === "figurinhas" ? null : "figurinhas")} aria-label="Figurinhas" title="Figurinhas"><FaceIcon /></button>
           <button type="button" className="round" data-c="jogo" aria-pressed={panel === "jogos"} onClick={() => setPanel(panel === "jogos" ? null : "jogos")} aria-label="Mandar um jogo" title="Mandar um jogo"><GameIcon /></button>
-          <textarea ref={input} rows={1} value={text} maxLength={2000} placeholder="Mensagem" aria-label="Mensagem"
-            onChange={(e) => { setText(e.target.value); }}
+          <textarea ref={input} rows={1} readOnly={preview} value={text} maxLength={2000} placeholder="Mensagem" aria-label="Mensagem"
+            onChange={(e) => { setText(e.target.value); chatStore.draft = e.target.value; }}
             onKeyDown={(e) => {
               // No computador, Enter manda. No celular o Enter do teclado pula linha.
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); submit(); }

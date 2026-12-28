@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Header from "@/components/Header";
+import ScrollTop from "@/components/ScrollTop";
 import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/session";
 
@@ -11,6 +13,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   }
   return (
     <>
+      <Suspense><ScrollTop /></Suspense>
       <Header user={user} pending={pending} />
       <main className="wrap">{children}</main>
     </>

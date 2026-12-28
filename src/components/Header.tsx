@@ -10,6 +10,7 @@ import SportsEsportsIcon from "@mui/icons-material/SportsEsportsRounded";
 import ForumIcon from "@mui/icons-material/ForumRounded";
 import type { CurrentUser } from "@/lib/session";
 import { SITE } from "@/lib/site";
+import { chatStore, warmUp } from "./chat-store";
 import { send } from "./api";
 import Face from "./Face";
 import Search from "./Search";
@@ -39,26 +40,27 @@ export default function Header({ user, pending }: { user: CurrentUser; pending: 
   const router = useRouter();
   const toast = useToast();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [fresh, setFresh] = useState(false);
+  const [fresh, setFresh] = useState(0);
 
-  // Bolinha em "Conversas" quando alguém falou depois da última visita.
+  // Quantas mensagens chegaram em "Conversas" depois da última visita.
   useEffect(() => {
     let alive = true;
+    chatStore.me = user.id;
     const check = async () => {
       if (document.hidden) return;
-      if (path === "/conversas") return setFresh(false);
+      if (path === "/conversas") return setFresh(0);
       try {
-        const res = await fetch("/api/chat?aviso=1");
-        if (!res.ok) return;
-        const { last } = await res.json();
+        const recent = await warmUp(); // já deixa as mensagens novas prontas para quando abrir
         let seen = "";
         try { seen = localStorage.getItem("chat-visto") ?? ""; } catch {}
-        if (alive) setFresh(!!last && last.user_id !== user.id && (!seen || Date.parse(last.created_at) > Date.parse(seen)));
+        const since = Date.parse(seen) || 0;
+        if (alive) setFresh(recent.filter((m) => m.userId !== user.id && Date.parse(m.createdAt) > since).length);
       } catch {}
     };
     check();
-    const timer = setInterval(check, 60_000);
-    return () => { alive = false; clearInterval(timer); };
+    const timer = setInterval(check, 30_000);
+    document.addEventListener("visibilitychange", check);
+    return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", check); };
   }, [path, user.id]);
   const current = (href: string) => ((href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined);
   const go = (href: string) => { setAnchor(null); router.push(href); };
@@ -78,7 +80,7 @@ export default function Header({ user, pending }: { user: CurrentUser; pending: 
         <div className="wrap top-in">
           <Link href="/" className="logo" aria-label={`${SITE}, início`}><Logo /><span>{SITE}</span></Link>
           <nav className="nav" aria-label="Principal">
-            {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.label}{fresh && n.href === "/conversas" && <i className="dot" role="img" aria-label="Mensagens novas" />}</Link>)}
+            {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.label}{fresh > 0 && n.href === "/conversas" && <i className="badge-new" role="img" aria-label={`${fresh} não lidas`}>{fresh > 9 ? "9+" : fresh}</i>}</Link>)}
           </nav>
           <Search />
           <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="Sua conta" sx={{ p: 0.25 }}>
@@ -95,7 +97,7 @@ export default function Header({ user, pending }: { user: CurrentUser; pending: 
         </div>
       </header>
       <nav className="bottom" aria-label="Principal">
-        {NAV.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={current(href)}><span><Icon />{fresh && href === "/conversas" && <i className="dot" role="img" aria-label="Mensagens novas" />}</span>{label}</Link>)}
+        {NAV.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={current(href)}><span><Icon />{fresh > 0 && href === "/conversas" && <i className="badge-new" role="img" aria-label={`${fresh} não lidas`}>{fresh > 9 ? "9+" : fresh}</i>}</span>{label}</Link>)}
       </nav>
     </>
   );

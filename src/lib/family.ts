@@ -40,15 +40,17 @@ export const family = cache(async () => {
   // Biblioteca da Steam de cada um. Quem perdeu o acesso ao site deixa de contar.
   const libraries = accounts.filter((a) => !a.user_id || members.has(a.user_id));
   const steamOwners = new Map<number, string[]>();
-  const wishers = new Map<number, string[]>();
   // Quem usa o site, mais as contas Steam que a admin adicionou de quem não usa.
   const people: FamilyPerson[] = [...members.values()].map((m) => ({ ...m, member: true, steam: libraries.find((l) => l.user_id === m.id) ?? null }));
   for (const lib of libraries) {
     const label = (lib.user_id && members.get(lib.user_id)?.username) || lib.name || "alguém da família";
     if (!lib.user_id) people.push({ id: lib.id, username: label, avatar_url: null, member: false, steam: lib });
     for (const id of lib.appids) steamOwners.set(id, [...(steamOwners.get(id) ?? []), label]);
-    for (const id of lib.wishlist) wishers.set(id, [...(wishers.get(id) ?? []), label]);
   }
+  // Quem tem cada jogo na wishlist, com foto, para mostrar nos cartões.
+  const fans = new Map<number, Person[]>();
+  for (const { id, username, avatar_url, steam } of people)
+    for (const game of steam?.wishlist ?? []) fans.set(game, [...(fans.get(game) ?? []), { id, username, avatar_url }]);
   // Atualiza as bibliotecas vencidas depois de responder, sem atrasar a página.
   if (accounts.some((a) => isStale(a.checked_at))) after(syncStale);
   return {
@@ -56,7 +58,7 @@ export const family = cache(async () => {
     people,
     libraries,
     steamOwners,
-    wishers,
+    fans,
     // voto de quem perdeu o acesso não conta mais
     votes: votes.filter((v) => members.has(v.user_id)),
     games: new Map(games.map((g) => [g.appid, g])),
@@ -85,6 +87,7 @@ export function toCard(f: Family, userId: string, game: Game, reason?: string): 
     votes: votes.filter((v) => v.weight > 0).length,
     myVote: votes.find((v) => v.user_id === userId)?.weight ?? 0,
     owned: f.owned.has(game.appid),
+    wishers: f.fans.get(game.appid),
   };
 }
 
@@ -188,10 +191,7 @@ export const sharedWishlist = cache(async (userId: string): Promise<{ cards: Car
   // Só conta quem tem wishlist visível: uma lista privada impediria o "todo mundo quer" para sempre.
   const people = f.libraries.filter((l) => l.wishlist.length > 0).length;
   const place = (id: number) => f.libraries.reduce((sum, l) => { const i = l.wishlist.indexOf(id); return i < 0 ? sum : sum + i / l.wishlist.length; }, 0);
-  const fans = new Map<number, Person[]>();
-  for (const { id, username, avatar_url, steam } of f.people)
-    for (const game of steam?.wishlist ?? []) fans.set(game, [...(fans.get(game) ?? []), { id, username, avatar_url }]);
-  const ids = [...fans]
+  const ids = [...f.fans]
     .filter(([id, who]) => who.length > 1 && who.length / people >= 0.25 && !f.owned.has(id) && !f.blocked.has(id))
     .map(([id, who]) => ({ id, who, place: place(id) / who.length }))
     .sort((a, b) => b.who.length - a.who.length || a.place - b.place)

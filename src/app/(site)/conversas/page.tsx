@@ -3,7 +3,7 @@ import Link from "next/link";
 import Chat from "@/components/Chat";
 import Talk from "@/components/Talk";
 import { chatPage, familyStickers } from "@/lib/chat";
-import { family, ranking } from "@/lib/family";
+import { family } from "@/lib/family";
 import { recentPosts } from "@/lib/forum";
 import { requirePageUser } from "@/lib/session";
 
@@ -30,8 +30,6 @@ export default async function Talks({ searchParams }: { searchParams: Promise<{ 
       </>
     );
   }
-  // Se a Steam falhar, a conversa abre mesmo assim, só sem as sugestões.
-  const [first, stickers, top] = await Promise.all([chatPage(user.id), familyStickers(), ranking(user.id).catch(() => [])]);
-  const suggestions = top.slice(0, 12).map(({ game, myVote, votes, owned }) => ({ game, myVote, votes, owned }));
-  return <>{tabs}<Chat first={first} me={{ id: user.id, is_admin: user.is_admin }} stickers={stickers} suggestions={suggestions} /></>;
+  const [first, stickers] = await Promise.all([chatPage(user.id), familyStickers()]);
+  return <>{tabs}<Chat first={first} me={{ id: user.id, is_admin: user.is_admin }} stickers={stickers} /></>;
 }

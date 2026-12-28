@@ -505,9 +505,9 @@ main.wrap:has(.chat) { padding-bottom: 16px; }
 .chat-row textarea { flex: 1; min-width: 0; field-sizing: content; min-height: 44px; max-height: 132px; resize: none; border: 1px solid transparent; border-radius: 22px; background: #2b3c4e; color: #fff; font: inherit; font-size: 16px; line-height: 1.4; padding: 10px 16px; }
 .chat-row textarea::placeholder { color: #a9bac8; }
 .chat-row textarea:focus { outline: none; border-color: var(--blue); }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff5f93; margin-left: 6px; vertical-align: 2px; }
+.badge-new { display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: #ff5f93; color: #2b0614; font-style: normal; font-size: 13px; font-weight: 800; line-height: 1; margin-left: 7px; }
 .bottom a span { position: relative; }
-.bottom .dot { position: absolute; top: 3px; right: 10px; margin: 0; }
+.bottom .badge-new { position: absolute; top: -3px; right: 2px; margin: 0; }
 .peek { display: grid; gap: 11px; grid-template-columns: minmax(0, 1fr); }
 .peek > span:not(.vote) { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .peek > span:not(.vote) > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c3d0db; }
